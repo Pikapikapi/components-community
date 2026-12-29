@@ -108,7 +108,7 @@ hearthroom game preview my-game --serve
 | 함수 | 설명 |
 |---|---|
 | `create({ home, worlds, people, rels, lang })` | 한 번 만들어 계속 써요. `lang`은 메모의 언어로 `zh-Hant`(기본), `zh-Hans`, `en`이에요. |
-| `attach(net, { said, here, history })` | 플레이어의 말에 메모를 붙여 돌려줘요. 겹치는 이름이 없으면 그대로 돌려줘요. `here`는 장면에 있는 사람, `history`는 플레이어의 이전 말(오래된 것부터)이에요. |
+| `attach(net, { said, here, history })` | 플레이어의 말에 메모를 붙여 돌려줘요. 말에 나왔거나 장면에 있는 사람이 `rels`에 관계가 있으면 이름이 겹치지 않아도 관계 줄이 붙어요. 겹치는 이름도 관계도 없으면 그대로 돌려줘요. `here`는 장면에 있는 사람, `history`는 플레이어의 이전 말(오래된 것부터)이에요. |
 | `note(net, 위와 같음)` | 메모만 돌려줘요. |
 | `strip(text)` | 메모를 빼고 플레이어가 쓴 글로 되돌려요. |
 | `bind(lorebook, owner, { lang })` | 고친 로어북의 사본을 돌려줘요. `owner`는 항목 번호와 세계의 짝이에요. `done`, `bad`, `long`에 고친 것과 그대로 둔 것이 나와요. |

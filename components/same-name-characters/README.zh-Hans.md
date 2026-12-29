@@ -108,7 +108,7 @@ hearthroom game preview my-game --serve
 | 函数 | 说明 |
 |---|---|
 | `create({ home, worlds, people, rels, lang })` | 创建一次，重复使用。`lang` 是附注的语言：`zh-Hant`（默认）、`zh-Hans`、`en`。 |
-| `attach(net, { said, here, history })` | 返回玩家的话加上附注；没有同名的人就原样返回。`here` 是场上的人，`history` 是玩家前几句，旧的在前。 |
+| `attach(net, { said, here, history })` | 返回玩家的话加上附注。提到或在场的人登记过关系，就算没有同名，也会附上关系那一行；没有同名也没有关系，就原样返回。`here` 是场上的人，`history` 是玩家前几句，旧的在前。 |
 | `note(net, 同上)` | 只要附注的文字。 |
 | `strip(text)` | 去掉附注，还原玩家输入的字。 |
 | `bind(lorebook, owner, { lang })` | 返回改好的世界书，不改原来的。`owner` 是“条目序号 → 世界”。`done`、`bad`、`long` 列出改了哪些、哪些没加。 |

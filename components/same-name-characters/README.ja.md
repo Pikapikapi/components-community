@@ -108,7 +108,7 @@ hearthroom game preview my-game --serve
 | 関数 | 説明 |
 |---|---|
 | `create({ home, worlds, people, rels, lang })` | 一度作って使い回します。`lang` は注記の言語で、`zh-Hant`（既定）、`zh-Hans`、`en` です。 |
-| `attach(net, { said, here, history })` | 発言に注記を付けて返します。同名の人が関係しなければそのまま返します。`here` はその場の人、`history` はプレイヤーの前の発言（古い順）です。 |
+| `attach(net, { said, here, history })` | 発言に注記を付けて返します。発言に出た人やその場の人に `rels` の関係があれば、同名でなくても関係の行が付きます。同名も関係もなければそのまま返します。`here` はその場の人、`history` はプレイヤーの前の発言（古い順）です。 |
 | `note(net, 同じ)` | 注記だけを返します。 |
 | `strip(text)` | 注記を取り除き、プレイヤーが打った文に戻します。 |
 | `bind(lorebook, owner, { lang })` | 変更したロアブックの写しを返します。`owner` は項目の番号から世界への対応です。`done`、`bad`、`long` で変更の有無が分かります。 |

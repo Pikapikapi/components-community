@@ -110,3 +110,11 @@ test('other components can use the decision without the text', async () => {
   assert.equal(m.lostOf(r.T).length, 0);
   assert.equal(m.lostOf(m.resolve(net, 'Omar?').T).length, 1);
 });
+
+test('relations are listed without a shared name; with neither, the line comes back alone', async () => {
+  const m = await import('../dist/index.mjs');
+  const net = m.create({ lang: 'en', home: 'A', worlds: [{ name: 'A' }], people: [{ name: 'Zoe', world: 'A' }], rels: [{ world: 'A', a: 'Tom', rel: 'brother', b: 'Ann' }] });
+  assert.match(m.attach(net, { said: 'Hi Ann' }), /Tom is Ann's brother/);
+  assert.match(m.attach(net, { said: 'hello', here: ['Ann'] }), /Tom is Ann's brother/);
+  assert.equal(m.attach(net, { said: 'Hi Zoe', here: ['Zoe'] }), 'Hi Zoe');
+});

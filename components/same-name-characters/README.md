@@ -108,7 +108,7 @@ If your card shows player messages in the chat, add this rule to `rules` in `rul
 | Function | What it does |
 |---|---|
 | `create({ home, worlds, people, rels, lang })` | Call once and reuse. `lang` is the language of the note: `zh-Hant` (default), `zh-Hans` or `en`. |
-| `attach(net, { said, here, history })` | Returns the player's line with the note added, or the line alone when no shared name is involved. `here` lists who is in the scene. `history` holds the player's earlier lines, oldest first. |
+| `attach(net, { said, here, history })` | Returns the player's line with the note added. Someone who is mentioned or in the scene and has a relation in `rels` gets the relation line even if their name is not shared. With no shared name and no relation, the line comes back alone. `here` lists who is in the scene. `history` holds the player's earlier lines, oldest first. |
 | `note(net, same)` | Returns only the note. |
 | `strip(text)` | Removes the note and returns what the player typed. |
 | `bind(lorebook, owner, { lang })` | Returns a changed copy of the lorebook. `owner` maps entry index to world. `done`, `bad` and `long` list what was changed and what was not. |
