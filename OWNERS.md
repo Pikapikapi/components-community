@@ -13,6 +13,7 @@ The owner decides on changes to a component and is asked first on its pull reque
 | [beat-pager](components/beat-pager/README.md) | Hearthroom team, looking for an owner |
 | [chat-check-roll](components/chat-check-roll/README.md) | Hearthroom team, looking for an owner |
 | [chat-state-sync](components/chat-state-sync/README.md) | Hearthroom team, looking for an owner |
+| [chronicle-lookup](components/chronicle-lookup/README.md) | Pikapikapi |
 | [context-kit](components/context-kit/README.md) | Hearthroom team, looking for an owner |
 | [dlc-manager](components/dlc-manager/README.md) | Hearthroom team, looking for an owner |
 | [engine-godot](components/engine-godot/README.md) | Hearthroom team, looking for an owner |
