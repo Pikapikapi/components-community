@@ -77,6 +77,9 @@ const Ch = createChronicle();
   } else console.log("↷ 跳過外部組件實接（同倉庫沒裝 same-name-characters）");
 }
 { /* 開放世界：沒料回空字串、不印白名單 */
+  const MR = createWorlds({ home: "北境", worlds: [{ name: "北境", records: [R(1, ["晴川", "阿橋"], "北境事")] }], rels: [{ world: "北境", a: "晴川", rel: "師父", b: "阿橋", prog: { arc: "主線", act: 3, i: 0 } }] });
+  ok("劇情驅動的關係：沒傳 prog 不給", !sceneNote(MR, { said: "晴川跟阿橋", here: [] }).includes("師父"));
+  ok("演到拜師才給", sceneNote(MR, { said: "晴川跟阿橋", here: [], prog: { "主線": { act: 3, i: 0, st: "res" } } }).includes("師父"));
   const M = createWorlds({ home: "北境", open: 1, worlds: [{ name: "北境", records: [R(1, ["晴川"], "北境事")] }] });
   ok("開放世界沒料回空", sceneNote(M, { said: "你好" }) === "");
   ok("開放世界不印白名單", !sceneNote(M, { said: "晴川呢" }).includes("只能從這份名單挑"));
