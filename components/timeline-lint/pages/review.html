@@ -12,6 +12,7 @@ label{font-size:13px;color:#555}
 iframe{flex:1;border:0;width:100%}
 button.go{background:#2a7;color:#fff;border:1px solid #2a7;border-radius:4px}
 #foot{padding:4px 16px;color:#999;font-size:12px;border-top:1px solid #eee}
+#dlnote{color:#999;font-size:12px}
 </style>
 <header>
  <h1 data-t="title"></h1><span class="sp"></span>
@@ -19,6 +20,7 @@ button.go{background:#2a7;color:#fff;border:1px solid #2a7;border-radius:4px}
  <button id="demo" data-t="demo"></button>
  <button id="go" class="go" data-t="go"></button>
  <button id="dl" data-t="dl" disabled></button>
+ <small id="dlnote" data-t="dlNote"></small>
 </header>
 <div id="in">
  <div><label data-t="entries"></label><textarea id="e" spellcheck="false"></textarea></div>
@@ -543,9 +545,9 @@ export const review = _timelineReview().page;
 export default { lint: TimelineLint.lint, report: TimelineLint.report, textOf: TimelineLint.textOf, review: _timelineReview().page };
 
 const UI = {
- "zh-Hant": { title: "時間線蒸餾覆核（貼上 JSON 即可）", lang: "語言", demo: "載入示範", go: "產生覆核頁", dl: "下載覆核頁", entries: "詞條 JSON（entries，可空陣列 []）", data: "時間線 JSON（data）", badJson: "不是合法的 JSON：", need: "兩格都要填（詞條可填 []）。" },
- "zh-Hans": { title: "时间线蒸馏复核（粘贴 JSON 即可）", lang: "语言", demo: "载入示范", go: "生成复核页", dl: "下载复核页", entries: "词条 JSON（entries，可空数组 []）", data: "时间线 JSON（data）", badJson: "不是合法的 JSON：", need: "两格都要填（词条可填 []）。" },
- "en": { title: "Timeline distillation review (paste your JSON)", lang: "Language", demo: "Load demo", go: "Build review page", dl: "Download page", entries: "Entries JSON (may be an empty array [])", data: "Timeline JSON (data)", badJson: "Not valid JSON: ", need: "Both boxes are needed (entries may be [])." }
+ "zh-Hant": { title: "時間線蒸餾覆核（貼上 JSON 即可）", lang: "語言", demo: "載入示範", go: "產生覆核頁", dl: "下載覆核頁", dlNote: "下載的是剛產生的版本，不含你在頁內做的勾選與修改。", entries: "詞條 JSON（entries，可空陣列 []）", data: "時間線 JSON（data）", badJson: "不是合法的 JSON：", badShape: "JSON 合法，但形狀不是覆核頁吃的格式：", need: "兩格都要填（詞條可填 []）。" },
+ "zh-Hans": { title: "时间线蒸馏复核（粘贴 JSON 即可）", lang: "语言", demo: "载入示范", go: "生成复核页", dl: "下载复核页", dlNote: "下载的是刚生成的版本，不含你在页内做的勾选与修改。", entries: "词条 JSON（entries，可空数组 []）", data: "时间线 JSON（data）", badJson: "不是合法的 JSON：", badShape: "JSON 合法，但形状不是复核页吃的格式：", need: "两格都要填（词条可填 []）。" },
+ "en": { title: "Timeline distillation review (paste your JSON)", lang: "Language", demo: "Load demo", go: "Build review page", dl: "Download page", dlNote: "Downloads the page as just built; edits made inside it are not included.", entries: "Entries JSON (may be an empty array [])", data: "Timeline JSON (data)", badJson: "Not valid JSON: ", badShape: "Valid JSON, but not the shape the review page expects: ", need: "Both boxes are needed (entries may be [])." }
 };
 const $ = id => document.getElementById(id);
 let L = "zh-Hant", last = "";
@@ -554,16 +556,21 @@ function paint() {
   document.documentElement.lang = L;
   for (const el of document.querySelectorAll("[data-t]")) el.textContent = t[el.dataset.t];
 }
-$("lang").onchange = () => { L = $("lang").value; paint(); if (last) build(); };
-$("demo").onclick = () => { $("e").value = "[\n {\n  \"name\": \"周大海\",\n  \"text\": \"沉港的老工頭，帶著女兒小汐住在碼頭邊。\"\n },\n {\n  \"name\": \"小汐\",\n  \"text\": \"周大海的女兒，在沉港的雨夜書店幫工。\"\n }\n]"; $("d").value = "{\n \"records\": [\n  {\n   \"y\": 3,\n   \"who\": [\n    \"周大海\"\n   ],\n   \"note\": \"周大海死於沉港的風暴\",\n   \"died\": [\n    \"周大海\"\n   ]\n  },\n  {\n   \"y\": 5,\n   \"who\": [\n    \"小汐\"\n   ],\n   \"note\": \"小汐接下書店\",\n   \"cred\": \"hearsay\",\n   \"by\": \"阿滿\"\n  }\n ],\n \"rels\": [\n  {\n   \"a\": \"周大海\",\n   \"b\": \"小汐\",\n   \"rel\": \"mother\"\n  }\n ]\n}"; build(); };
+// 換語言只換外殼文案，覆核頁（可能已有勾選、改過的證據等級）原樣保留；
+// 新語言等下一次按「產生」才生效，編輯不會被洗掉（蘇綺 #128 審核）。
+$("lang").onchange = () => { L = $("lang").value; paint(); };
+$("demo").onclick = () => { $("e").value = "[\n {\n  \"name\": \"周大海\",\n  \"text\": \"沉港的老工頭，帶著女兒小汐住在碼頭邊。\"\n },\n {\n  \"name\": \"小汐\",\n  \"text\": \"周大海的女兒，在沉港的雨夜書店幫工。\"\n }\n]"; $("d").value = "{\n \"records\": [\n  {\n   \"id\": \"d1\",\n   \"who\": [\n    \"周大海\"\n   ],\n   \"text\": \"周大海死於沉港的風暴\",\n   \"died\": [\n    \"周大海\"\n   ],\n   \"when\": {\n    \"y\": 3\n   },\n   \"ev\": \"第三章：浪頭過去，碼頭上再沒有他的身影\"\n  },\n  {\n   \"id\": \"d2\",\n   \"who\": [\n    \"周大海\"\n   ],\n   \"text\": \"有人說周大海其實逃去了南洲\",\n   \"cred\": \"hearsay\",\n   \"by\": \"阿滿\",\n   \"when\": {\n    \"y\": 4\n   },\n   \"pending\": \"跟死訊矛盾：是傳聞還是真相，原文沒寫明\"\n  },\n  {\n   \"id\": \"d3\",\n   \"who\": [\n    \"小汐\"\n   ],\n   \"text\": \"小汐接下雨夜書店\",\n   \"when\": {\n    \"y\": 5\n   }\n  }\n ],\n \"rels\": [\n  {\n   \"a\": \"周大海\",\n   \"b\": \"小汐\",\n   \"rel\": \"父女\"\n  }\n ]\n}"; build(); };
+function fail(msg) { $("err").textContent = msg; last = ""; $("out").srcdoc = ""; $("dl").disabled = true; }
 function build() {
   const t = UI[L]; $("err").textContent = "";
   const se = $("e").value.trim(), sd = $("d").value.trim();
-  if (!se || !sd) { $("err").textContent = t.need; return; }
+  if (!se || !sd) return fail(t.need);
   let E, D;
-  try { E = JSON.parse(se); } catch (ex) { $("err").textContent = t.badJson + "entries — " + ex.message; return; }
-  try { D = JSON.parse(sd); } catch (ex) { $("err").textContent = t.badJson + "data — " + ex.message; return; }
-  last = review(E, D, { lang: L });
+  try { E = JSON.parse(se); } catch (ex) { return fail(t.badJson + "entries — " + ex.message); }
+  try { D = JSON.parse(sd); } catch (ex) { return fail(t.badJson + "data — " + ex.message); }
+  // JSON 合法但形狀錯（如 {"worlds":{}}、{"records":[null]}）會讓 review() 丟錯：
+  // 接住、報錯、清掉舊結果，不讓畫面停在上一次的頁（蘇綺 #128 審核）。
+  try { last = review(E, D, { lang: L }); } catch (ex) { return fail(t.badShape + ex.message); }
   $("out").srcdoc = last;
   $("dl").disabled = false;
 }
