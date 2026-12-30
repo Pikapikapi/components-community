@@ -19,6 +19,7 @@
     "components/beat-pager",
     "components/chat-check-roll",
     "components/chat-state-sync",
+    "components/chronicle-lookup",
     "components/context-kit",
     "components/dlc-manager",
     "components/engine-godot",
