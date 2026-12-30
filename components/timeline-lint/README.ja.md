@@ -71,7 +71,7 @@ hearthroom media manifest my-game
 
 ```js
 import { readFileSync } from 'node:fs';
-import { lint, report } from './assets/components/community/timeline-lint@1.1.0/dist/index.mjs';
+import { lint, report } from './assets/components/community/timeline-lint@1.2.0/dist/index.mjs';
 
 const [entriesFile = 'entries.json', dataFile = 'data.json', lang = 'en'] = process.argv.slice(2);
 const read = file => JSON.parse(readFileSync(file, 'utf8'));
@@ -119,7 +119,7 @@ export async function start({ use }) {
 
 ```js
 import { readFileSync, writeFileSync } from 'node:fs';
-import { review } from './assets/components/community/timeline-lint@1.1.0/dist/index.mjs';
+import { review } from './assets/components/community/timeline-lint@1.2.0/dist/index.mjs';
 
 const read = file => JSON.parse(readFileSync(file, 'utf8'));
 writeFileSync('review.html', review(read('entries.json'), read('data.json')));   // review.html をブラウザで開く
@@ -129,7 +129,7 @@ writeFileSync('review.html', review(read('entries.json'), read('data.json')));  
 - 記録一件につき一行で、根拠の原文 `ev` が並びます。証拠の等級と「誰が思っているか／誰が広めたか」はその場で直せます。要らない行はチェックを外してください。
 - 書き出しボタンで修正済みの JSON が得られます。`pending` とチェックを外した行は自動で消えます。
 - 記録に `id` は不要です。書き出しは行の位置で対応させます。ほかの最上位の欄（`rels` や `open` など）はそのまま書き出しに残ります。
-- ページの表示と埋め込まれる報告は、今のところ繁体字中国語のみです。
+- 1.2.0：`review(entries, data, { lang })` で `zh-Hant`（既定）・`zh-Hans`・`en` を選べます。埋め込まれる報告も同じ言語になります。
 
 ## API
 

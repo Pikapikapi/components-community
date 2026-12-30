@@ -24,3 +24,7 @@
 - 詞表收了、語境卻不是在說這個人已死（像提到別人的死、「殉職展覽」這種巧合）仍會漏報。
 - 拉丁字母人名整詞且不分大小寫：跟常用字同形的名字（像 `Will`、`May`）在 `era-clash` 可能被一般用字帶出。中文名照子字串比對。
 - 報告是給作者看的清單，誤報掃一眼就能略過。
+
+## 1.2.0 (2026-12-30)
+
+Review feedback on #122: the review page should follow `lang`. Done — `review(entries, data, { lang })` takes `zh-Hant` (default), `zh-Hans` or `en`; the page text, table headers, evidence-grade options and the embedded lint report all follow. Unknown or missing `lang` falls back to Traditional Chinese, so 1.1.0 callers see no change. Tests 50 → 53; source self-checks: lint 43, review 15. dist 46162 bytes, sha256 matches `component.json`.

@@ -71,7 +71,7 @@ The files go to `assets/components/community/timeline-lint@<version>/`.
 
 ```js
 import { readFileSync } from 'node:fs';
-import { lint, report } from './assets/components/community/timeline-lint@1.1.0/dist/index.mjs';
+import { lint, report } from './assets/components/community/timeline-lint@1.2.0/dist/index.mjs';
 
 const [entriesFile = 'entries.json', dataFile = 'data.json', lang = 'en'] = process.argv.slice(2);
 const read = file => JSON.parse(readFileSync(file, 'utf8'));
@@ -119,7 +119,7 @@ The page the original author reads after a timeline has been written or distille
 
 ```js
 import { readFileSync, writeFileSync } from 'node:fs';
-import { review } from './assets/components/community/timeline-lint@1.1.0/dist/index.mjs';
+import { review } from './assets/components/community/timeline-lint@1.2.0/dist/index.mjs';
 
 const read = file => JSON.parse(readFileSync(file, 'utf8'));
 writeFileSync('review.html', review(read('entries.json'), read('data.json')));   // open review.html in a browser
@@ -129,7 +129,7 @@ writeFileSync('review.html', review(read('entries.json'), read('data.json')));  
 - One row per record, with its source sentence `ev`. The evidence grade and who believes or spreads it can be changed in place; untick rows you do not want.
 - The export button gives back the corrected JSON: `pending` and unticked rows are cleared.
 - Records do not need an `id`: the export matches rows by position. Every top-level field (such as `rels` or `open`) is kept unchanged in the export.
-- The page's own text and the embedded report are currently in Traditional Chinese only.
+- 1.2.0: pass `review(entries, data, { lang })` to get the page in `zh-Hant` (default), `zh-Hans` or `en`; the embedded report follows.
 
 ## API
 

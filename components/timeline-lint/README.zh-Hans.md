@@ -71,7 +71,7 @@ hearthroom media manifest my-game
 
 ```js
 import { readFileSync } from 'node:fs';
-import { lint, report } from './assets/components/community/timeline-lint@1.1.0/dist/index.mjs';
+import { lint, report } from './assets/components/community/timeline-lint@1.2.0/dist/index.mjs';
 
 const [entriesFile = 'entries.json', dataFile = 'data.json', lang = 'zh-Hans'] = process.argv.slice(2);
 const read = file => JSON.parse(readFileSync(file, 'utf8'));
@@ -119,7 +119,7 @@ export async function start({ use }) {
 
 ```js
 import { readFileSync, writeFileSync } from 'node:fs';
-import { review } from './assets/components/community/timeline-lint@1.1.0/dist/index.mjs';
+import { review } from './assets/components/community/timeline-lint@1.2.0/dist/index.mjs';
 
 const read = file => JSON.parse(readFileSync(file, 'utf8'));
 writeFileSync('review.html', review(read('entries.json'), read('data.json')));   // 用浏览器打开 review.html
@@ -129,7 +129,7 @@ writeFileSync('review.html', review(read('entries.json'), read('data.json')));  
 - 每条记录一行，附依据原文 `ev`；证据等级和“谁认为／谁传的”可以直接改，不要的行去掉勾。
 - 按导出按钮拿回改好的 JSON：`pending` 和去掉勾的行自动清掉。
 - 记录不必有 `id`：导出按行的位置对应。顶层其他字段（例如 `rels`、`open`）在导出里原样保留。
-- 页面界面和嵌入的报告目前固定是繁体中文。
+- 1.2.0：`review(entries, data, { lang })` 可选 `zh-Hant`（默认）、`zh-Hans`、`en`，嵌入的报告跟着换。
 
 ## API
 

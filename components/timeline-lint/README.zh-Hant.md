@@ -71,7 +71,7 @@ hearthroom media manifest my-game
 
 ```js
 import { readFileSync } from 'node:fs';
-import { lint, report } from './assets/components/community/timeline-lint@1.1.0/dist/index.mjs';
+import { lint, report } from './assets/components/community/timeline-lint@1.2.0/dist/index.mjs';
 
 const [entriesFile = 'entries.json', dataFile = 'data.json', lang = 'zh-Hant'] = process.argv.slice(2);
 const read = file => JSON.parse(readFileSync(file, 'utf8'));
@@ -119,7 +119,7 @@ export async function start({ use }) {
 
 ```js
 import { readFileSync, writeFileSync } from 'node:fs';
-import { review } from './assets/components/community/timeline-lint@1.1.0/dist/index.mjs';
+import { review } from './assets/components/community/timeline-lint@1.2.0/dist/index.mjs';
 
 const read = file => JSON.parse(readFileSync(file, 'utf8'));
 writeFileSync('覆核.html', review(read('entries.json'), read('data.json')));   // 用瀏覽器打開 覆核.html

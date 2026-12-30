@@ -47,7 +47,7 @@ Do not silence a report by editing records unless the record is wrong. For `dead
 - Entry `attrs: { key: value }` → `attr-clash` when a value differs from the latest one the timeline `set`. Keys the timeline never set are not compared. Keys must be spelled the same on both sides.
 - Records with `cred` (`"belief"` or `"hearsay"`) never count as a death and their years are left out of the `era-clash` span.
 - Records may carry `ev` and `pending` for review. The checks ignore both.
-- `review(entries, data)` returns a whole HTML page (a string) for the original author: lint report on top, a to-decide list of `pending` records, one editable row per record, and an export button. The export removes `pending` and unticked records (`ev` is kept). Rows are matched by position, so records do not need an `id`. Every top-level field (such as `rels` and `open`) is kept unchanged. The page is in Traditional Chinese.
+- `review(entries, data, { lang })` returns a whole HTML page (a string) for the original author: lint report on top, a to-decide list of `pending` records, one editable row per record, and an export button. The export removes `pending` and unticked records (`ev` is kept). Rows are matched by position, so records do not need an `id`. Every top-level field (such as `rels` and `open`) is kept unchanged. 1.2.0: `lang` is `zh-Hant` (default), `zh-Hans` or `en`; the page and the embedded report follow it.
 
 ## 6. Distilling a timeline from prose
 

@@ -9,8 +9,8 @@
   "files": [
     {
       "path": "dist/index.mjs",
-      "bytes": 43228,
-      "sha256": "b1bfa22d99892ba5782aee1b88bb45392f7482a659804e5823f97a5c2401db7c"
+      "bytes": 46162,
+      "sha256": "a28bb11d43cb49c81fe71f6dd1be2e335c311d47181d24a75fe94a2b3d1d3134"
     }
   ],
   "id": "community/timeline-lint",
@@ -63,5 +63,5 @@
     "zh-Hans": "时间线矛盾检查",
     "zh-Hant": "時間線矛盾檢查"
   },
-  "version": "1.1.0"
+  "version": "1.2.0"
 }
