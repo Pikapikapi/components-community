@@ -1,0 +1,74 @@
+/* 時間線矛盾檢查組件測試：node test/timeline-lint.test.mjs
+ * 三類檢查各驗「該報」與「不該報」；人名、地名、事件全是為測試自編的。 */
+import { lint, report } from "../dist/index.mjs";
+
+const T = [], ok = (n, c) => T.push([n, !!c]);
+const R = (y, who, text, x) => Object.assign({ id: text, src: "測試", who, text, when: { y, d: 0, m: 0 } }, x || {});
+const D = { home: "北境", worlds: [
+  { name: "北境", records: [R(1, ["周大海"], "周大海在南岸扛貨"), R(3, ["周大海"], "周大海死於沉港", { died: ["周大海"] }), R(1, ["晴川"], "晴川在船屋找到鐵盒"), R(90, ["阿遠"], "阿遠重建碼頭")] },
+  { name: "南洲", records: [R(5, ["晴川"], "南洲的晴川出海")] }] };
+const kinds = r => r.problems.map(p => p.kind);
+const one = (name, text, world) => lint([{ name, text, world }], D);
+
+{ /* dead-alive */
+  const r = one("周大海", "碼頭工頭，每天在南岸扛貨。", "北境");
+  ok("死人詞條沒標 → 報 dead-alive（帶死亡年分）", r.problems.length === 1 && r.problems[0].kind === "dead-alive" && r.problems[0].year === 3);
+  ok("內文寫已故 → 不報", one("周大海", "已故的碼頭工頭。", "北境").problems.length === 0);
+  ok("「死黨」不算已故標記 → 照報", kinds(one("周大海", "工頭，大家的死黨。", "北境")).includes("dead-alive"));
+  const back = { records: D.worlds[0].records.concat(R(4, ["周大海"], "周大海生還", { raised: ["周大海"] })) };
+  ok("死後又有復活紀錄 → 不報", lint([{ name: "周大海", text: "工頭。" }], back).problems.length === 0);
+}
+{ /* era-clash */
+  const r = one("晴川", "船家女，小時候聽過阿遠的故事。", "北境");
+  ok("差一個時代 → 報 era-clash（帶兩邊年分）", r.problems.length === 1 && r.problems[0].who === "阿遠" && r.problems[0].a[0] === 1 && r.problems[0].b[0] === 90);
+  ok("同代人 → 不報", !kinds(one("晴川", "船家女，常幫周大海跑腿。", "北境")).includes("era-clash"));
+  const near = y => lint([{ name: "甲甲", text: "聽過乙乙。" }], { records: [R(1, ["甲甲"], "a"), R(y, ["乙乙"], "b")] });
+  ok("差 79 年不報、差 80 年才報", near(80).problems.length === 0 && near(81).problems.length === 1);
+}
+{ /* ambiguous */
+  const r = lint([{ name: "晴川", text: "船家女。" }], D);
+  ok("兩個世界都有、沒標 world → 報 ambiguous", r.problems.length === 1 && r.problems[0].worlds.join() === "北境,南洲");
+  ok("標了 world → 不報", one("晴川", "船家女。", "南洲").problems.length === 0);
+  ok("只有一個世界有這個人 → 不報", !kinds(lint([{ name: "阿遠", text: "匠人。" }], D)).includes("ambiguous"));
+}
+{ /* 查無此人、單世界簡寫、計數 */
+  ok("時間線查無此人 → 不報", lint([{ name: "沒紀錄的人", text: "路人。" }], D).problems.length === 0);
+  const r = lint([{ name: "周大海", text: "工頭。" }], { records: D.worlds[0].records });
+  ok("單世界簡寫 { records } 也收", kinds(r).join() === "dead-alive" && !report(r).includes("〈"));
+  ok("多條一起查，checked 是詞條數", lint([{ name: "周大海", text: "工頭。", world: "北境" }, { name: "晴川", text: "聽過阿遠。", world: "北境" }], D).checked === 2);
+}
+{ /* report 三語 */
+  const r = one("周大海", "工頭。", "北境");
+  ok("report 預設繁體", report(r).includes("死訊") && report(r).includes("詞條"));
+  ok("report 簡體", report(r, "zh-Hans").includes("死讯") && report(r, "zh-Hans").includes("词条"));
+  ok("report 英文", /death in year\s+3\b/.test(report(r, "en")));
+  ok("不認得的 lang → 回繁體", report(r, "ja") === report(r, "zh-Hant"));
+  ok("沒問題時是綠勾", report(lint([], D)).startsWith("✅"));
+}
+{ /* 審查第 1 點：英文死亡詞要整個詞（skilled 不是 killed、studied 不是 died） */
+  ok("skilled 不算 killed → 照報", kinds(one("周大海", "A skilled pilot.", "北境")).includes("dead-alive"));
+  ok("studied 不算 died → 照報", kinds(one("周大海", "He studied the sea.", "北境")).includes("dead-alive"));
+  ok("整個詞 killed → 不報", one("周大海", "He was killed at the docks.", "北境").problems.length === 0);
+  ok("詞條標 dead: true（結構化欄位）→ 不報，不用看字", lint([{ name: "周大海", text: "工頭。", world: "北境", dead: true }], D).problems.length === 0);
+}
+{ /* 審查第 2 點：英文人名要整個詞（Ann 不是 Anna） */
+  const DE = { records: [R(1, ["Bob"], "Bob sailed south"), R(1, ["Anna"], "Anna sang at the pier"), R(90, ["Ann"], "Ann rebuilt the dock")] };
+  ok("提到 Anna 不算提到 Ann → 不報 era-clash", !lint([{ name: "Bob", text: "I met Anna." }], DE).problems.some(p => p.kind === "era-clash"));
+  ok("真的提到 Ann → 照報 era-clash", lint([{ name: "Bob", text: "I met Ann." }], DE).problems.some(p => p.kind === "era-clash" && p.who === "Ann"));
+}
+{ /* 審查第 3 點：單世界簡寫照查；世界名對不上要提醒 */
+  ok("單世界簡寫＋詞條帶 world → 照查出死訊", lint([{ name: "周大海", text: "工頭。", world: "北境" }], { records: D.worlds[0].records }).problems.some(p => p.kind === "dead-alive"));
+  const r = one("周大海", "工頭。", "西陲");
+  ok("world 在時間線裡找不到 → 報 unknown-world", r.problems.some(p => p.kind === "unknown-world" && p.world === "西陲"));
+  ok("unknown-world 報告有人話", report(r).includes("找不到") && report(r, "en").includes("not in the timeline"));
+}
+{ /* 怪輸入不炸 */
+  [null, undefined, [], [null], [{}], [{ name: "" }], [{ name: "晴川", text: null }], [{ name: "😀", text: "x".repeat(5000) }]].forEach((bad, i) => {
+    let fine = true; try { report(lint(bad, D)); } catch (e) { fine = false; } ok("怪詞條不炸 #" + i, fine);
+  });
+}
+
+T.forEach(([n, c]) => console.log((c ? "✅ " : "❌ ") + n));
+const bad = T.filter(x => !x[1]).length;
+console.log(bad ? "❌ " + bad + " 項沒過" : "✅ 全過（" + T.length + " 項）");
+process.exit(bad ? 1 : 0);
