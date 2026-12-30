@@ -3,14 +3,13 @@
   "authors": [
     "Pikapikapi"
   ],
-  "cover": "media/cover.webp",
   "engine": "none",
   "entry": "dist/index.mjs",
   "files": [
     {
       "path": "dist/index.mjs",
-      "bytes": 43022,
-      "sha256": "1a1bc1ead86ce577734689d9c9dbea08653694116ab71c70324559b9c4d9263e"
+      "bytes": 43194,
+      "sha256": "1674917f04734c4a69a9ab6f25d40431e303c864d5ed296cc63b3c924b98dcbe"
     }
   ],
   "id": "community/chronicle-lookup",
@@ -46,9 +45,6 @@
     "components": {}
   },
   "saveVersion": 1,
-  "screenshots": [
-    "media/cover.webp"
-  ],
   "summary": {
     "en": "Keeps the story's timeline straight: looks up dated records before each message so the AI quotes what happened instead of inventing it, and warns when someone or something should not exist yet.",
     "ja": "物語の年表を守ります。送信前に日付つき記録を検索し、AIが創作ではなく記録どおりに語るようにし、まだ存在しないはずの人や出来事には警告を出します。",
@@ -63,5 +59,9 @@
     "zh-Hans": "编年史查阅",
     "zh-Hant": "編年史查閱"
   },
-  "version": "1.0.0"
+  "version": "1.1.0",
+  "cover": "media/cover.webp",
+  "screenshots": [
+    "media/cover.webp"
+  ]
 }

@@ -299,7 +299,7 @@ function _chronicle() {
         if (C.trees.who[n][p].length > 6) out.push("      …共 " + C.trees.who[n][p].length + " 筆"); }); });
     return out.join("\n");
   }
-  return { build, query, lines, lineOf, add, at, lifeOf, banOf, scene, tokens, textOf, progAll };
+  return { build, query, lines, lineOf, add, at, lifeOf, banOf, scene, tokens, textOf, progAll, progSeen };
 }
 const Chronicle = _chronicle();
 function _relationNet() {
@@ -418,8 +418,9 @@ function _worlds(Net) {
     return w => by[w];
   }
   function create(Ch, o) {
-    const W = {}, M = Net.create({ home: o.home, worlds: o.worlds, people: o.people, rels: o.rels, lang: o.lang, active: r => { const n = (W[r.world] || {}).now; return !n || ((!r.from || tkey(r.from) <= tkey(n)) && (!r.to || tkey(n) < tkey(r.to))); } });
-    M.Ch = Ch; M.worlds = W; M.lang = o.lang;
+    const W = {}, st = { progOf: null };
+    const M = Net.create({ home: o.home, worlds: o.worlds, people: o.people, rels: o.rels, lang: o.lang, active: r => { const n = (W[r.world] || {}).now; const cal = !n || ((!r.from || tkey(r.from) <= tkey(n)) && (!r.to || tkey(n) < tkey(r.to))); return cal && Ch.progSeen(r, st.progOf ? st.progOf(r.world) : undefined); } });
+    M.Ch = Ch; M.worlds = W; M.lang = o.lang; M._st = st;
     o.worlds.forEach(w => { const C = Ch.build({ cases: [], arcs: [], bans: w.bans }); arr(w.records).forEach(r => { Ch.add(C, r); [].concat(r.who, arr(r.died)).forEach(n => M.put(M.who(w.name, n))); });
       if (w.dict) Object.keys(w.dict).forEach(k => { if (!C.dict[k]) C.dict[k] = w.dict[k]; });
       W[w.name] = { C, now: w.now }; });
@@ -427,7 +428,8 @@ function _worlds(Net) {
     return M;
   }
   function scene(M, o) {
-    o = o || {}; const progOf = splitProg(o.prog, M.home); const X0 = resolve(M, o.said, o.here), { T, H } = X0, E = Net.explain(M, X0), G = E.guards, body = [], P = [].concat(...T.map(t => t.picks)), tag = E.tag, Ch = M.Ch, Z = Ch.textOf(M.lang), called = Z.world;
+    o = o || {}; const progOf = splitProg(o.prog, M.home); if (M._st) M._st.progOf = progOf;
+    const X0 = resolve(M, o.said, o.here), { T, H } = X0, E = Net.explain(M, X0), G = E.guards, body = [], P = [].concat(...T.map(t => t.picks)), tag = E.tag, Ch = M.Ch, Z = Ch.textOf(M.lang), called = Z.world;
     const lost = Net.lostOf(T), use = [M.home].concat([...new Set(P.concat(H).map(p => p.world))].filter(w => w !== M.home && M.worlds[w]));
     const ok = [];
     const off = [].concat(...T.map(t => t.all.filter(p => !t.picks.includes(p) || t.many)));

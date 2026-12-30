@@ -60,6 +60,7 @@ const q = Ch.query(C, playerMessage, { now, prog });   // q.hits = records, q.gu
 - `secret: 1` records are dropped silently (no "unknown" hint, to avoid flagging that a secret exists).
 - Warnings and the callable-people list pass the same `secret` and `prog` gates: an unplayed death is never quoted in a warning, and someone whose records are all locked is not callable.
 - `bans` (author exclusions) remove a character from the on-stage whitelist inside the window and add a "will not appear" warning when named; `hide: 1` also hides their records.
+- `rels` (relations, e.g. `{ world: "Northreach", a: "Harell", rel: "mentor", b: "Wren", prog: { arc: "main", act: 2, i: 3 } }`) take `from`/`to` (calendar window) and `prog` (same shape as a record's): a plot-driven tie (apprenticeship, falling out, marriage) is given only once that beat has been played; a call without `prog` counts as "not played yet".
 - New events during play: `Ch.add(C, record)` on the home world — they are queryable immediately.
 - Worst-case note length is budgeted (~650 chars of record lines + capped hit counts), so one broad question cannot blow the send size.
 

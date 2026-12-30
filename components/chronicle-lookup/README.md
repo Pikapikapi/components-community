@@ -41,9 +41,12 @@ hearthroom media manifest my-game
     }],
     bans: [{ who: "Delmar", from: { y: 2 }, to: { y: 5 }, hide: 0 }],  // author exclusions
     dict: { "Night of the Sunken Port": { type: "event", name: "Night of the Sunken Port", arc: "main", act: 3 } }
-  }]
+  }],
+  rels: [{ world: "Northreach", a: "Harell", rel: "mentor", b: "Wren", prog: { arc: "main", act: 2, i: 3 } }]  // optional: relations; this one starts when the story gets there
 }
 ```
+
+Each relation in `rels` can take `from` / `to` (a calendar window: nothing is given before it starts or after it ends) and `prog` (same shape as a record's `prog`): the relation holds only once the story has played that beat, for plot-driven ties such as becoming an apprentice, falling out or marrying. A `sceneNote` call without `prog` counts as "not played yet".
 
 ## Minimal example
 
@@ -121,7 +124,7 @@ const M = createWorlds(DATA, { net });
 
 **How do new in-game events enter the records?** `Ch.add(C, record)` on the home world — queryable immediately.
 
-**My records have `prog` (story progress). What do I pass when asking?** Pass `prog` on every `sceneNote` call too. A call without it counts as "not played yet" and no record with `prog` is given. This is on purpose: forgetting it never leaks a spoiler. The "nobody knows" warning only appears when a person has no visible records at all; once any of their records is unlocked, the warning is dropped and the still-locked records are simply withheld.
+**My records have `prog` (story progress). What do I pass when asking?** Pass `prog` on every `sceneNote` call too. A call without it counts as "not played yet" and no record with `prog` is given. This is on purpose: forgetting it never leaks a spoiler. The "nobody knows" warning only appears when a person has no visible records at all; once any of their records is unlocked, the warning is dropped and the still-locked records are simply withheld. `rels` use the same `prog` gate.
 
 `prog` takes two shapes, and you can mix them: `{ lineName: { act, i } }` is the progress of the home world (`home`), and `{ worldName: { lineName: { act, i } } }` is the progress of that world. A world you give no progress for counts as not played yet, so none of its records with `prog` are given. Copy the whole block; the comments show what it prints:
 
