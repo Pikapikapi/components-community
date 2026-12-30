@@ -106,6 +106,13 @@ const one = (name, text, world) => lint([{ name, text, world }], D);
   ok("review 沒給 lang → 繁中照舊（向下相容）", review(E, DR).includes("時間線蒸餾覆核") && review(E, DR).includes('lang="zh-Hant"'));
 }
 
+{ /* pages/review.html 的內嵌碼要跟 dist 一字不差（蘇綺 #128 審核：免得下一版悄悄落後） */
+  const { readFileSync } = await import("node:fs");
+  const page = readFileSync(new URL("../pages/review.html", import.meta.url), "utf8");
+  const dist = readFileSync(new URL("../dist/index.mjs", import.meta.url), "utf8");
+  ok("pages/review.html 內嵌碼＝dist/index.mjs（逃逸 </script 後逐字相同）", page.includes(dist.replace(/<\/script/g, "<\\/script")));
+}
+
 T.forEach(([n, c]) => console.log((c ? "✅ " : "❌ ") + n));
 const bad = T.filter(x => !x[1]).length;
 console.log(bad ? "❌ " + bad + " 項沒過" : "✅ 全過（" + T.length + " 項）");
