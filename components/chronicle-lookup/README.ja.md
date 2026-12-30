@@ -48,6 +48,35 @@ hearthroom media manifest my-game
 
 `rels` の各関係には `from`／`to`（暦の期間：始まる前と終わった後は出さない）のほか、`prog`（記録の `prog` と同じ形）も書けます。その出来事を演じて初めて関係が成立するもので、弟子入り・仲違い・結婚など物語が動かす関係に使います。`sceneNote` に `prog` を渡さなければ「まだ演じていない」扱いです。
 
+### 任意の欄：証拠の等級・誕生・属性の変化
+
+```js
+{ id: "r2", src: "雑談", who: ["晴川"], text: "晴川は鉄の箱を海に捨てた", when: { y: 2 },
+  cred: "belief", by: "阿橋" },          // 任意：誰かの思い込み。cred なし＝事実
+{ id: "r3", src: "波止場", who: ["周大海"], text: "周大海は沈港の夜に死んだ", when: { y: 3 }, died: ["周大海"],
+  cred: "hearsay", by: "港の作業員" },    // 任意：噂。この死亡の知らせは数えない
+{ id: "r4", src: "第二幕", who: ["小汐"], text: "小汐が生まれた", when: { y: 6 },
+  born: ["小汐"] },                       // 任意：誰の誕生の記録か（名前は who にも書く）
+{ id: "r5", src: "第三幕", who: ["阿澄"], text: "阿澄が転生した", when: { y: 4 },
+  set: { 性別: "女", 年齢: 70 } }         // 任意：この記録から有効な属性。後の記録で上書き
+```
+
+- `born`：生まれる年より前に名前が出ると、添付にこう書かれます（`lang: 'en'`）："Xiaoxi is born at year 6; it is now year 5. Xiaoxi has not been born yet: this person must not appear, be mentioned or be known, and even their parents do not know the name yet." 「まだ登場していない」よりさらに手前の段階で、生まれる前は名前すら存在しません。
+- `set`：その場にいる人（`here`）に set の値があると一行増えます："Acheng right now: 性別: 女, 年齢: 70. When a character entry disagrees, this line wins." キー名は書いた言語のままで、翻訳されません。値はその記録の `who` 全員に適用されるので、`who` には実際に変わった人だけを書いてください。
+- `when` は `{ y }` だけでかまいません。プレイ中に `add` した記録に `things` があれば、その品名も検索できるようになります。
+
+## 噂と思い込み
+
+記録の確かさは三段階です。
+
+| 書き方 | 意味 | AI が目にするもの（`lang: 'en'`） |
+|---|---|---|
+| `cred` なし | 事実 | 本文そのまま |
+| `cred: "belief"`＋`by` | 誰かの思い込み | 本文の前に "[what 阿橋 believes, not necessarily true]"（`by` なし："[what someone believes, not necessarily true]"） |
+| `cred: "hearsay"`＋`by` | 噂・伝聞 | 本文の前に "[rumor spread by 港の作業員, unverified]"（`by` なし："[rumor, unverified]"） |
+
+**鉄則：状態を動かせるのは事実だけです。** 噂の死亡の知らせ（`died` と `cred: "hearsay"`）では「もう死んでいる」という強い警告は出ず、その人物は呼び出せる名簿に残ります。噂の年もその人物の時代には数えません。思い込みと噂はラベルが付くだけで、生死・登場・時代・誕生・属性はすべて事実の記録だけで判定します。`cred` を書いていない既存データの動作はまったく変わりません。
+
 ## 最小の例
 
 以下は `assets/game/main.mjs` の全文です。そのままコピーできます。起動に必要な `rules.json` と `welcome.md` の書き方は、[ターンの段階とクールダウン](../game-fsm/README.ja.md)の最小の例を参照してください。「What did Harell do?」と入力すると、該当する記録が発言の後ろに付きます。
@@ -121,6 +150,8 @@ const M = createWorlds(DATA, { net });
 **「誰も知らない」警告で隠蔽中の秘密がばれませんか？** ばれません。`secret: 1` の記録は黙って除外され、秘密の存在を示すヒントも出しません。
 
 **広い質問で添付が肥大化しませんか？** しません。文の一致は最大 5 件、場面関連は最大 3 件、本文は約 650 字で打ち切り、超過時は「どれか一件を聞かれたらそれを調べる」で締めます。
+
+**`set` は何に使いますか？** 転生、性転換、若返りのように途中で変わる設定です。人物項目は古い姿のままでも、AI には今の値が渡り、"this line wins"（この行を優先）と添えられます。
 
 **プレイ中の新しい出来事はどう記録に入りますか？** 既定の世界に `Ch.add(C, record)`。すぐ検索できます。
 

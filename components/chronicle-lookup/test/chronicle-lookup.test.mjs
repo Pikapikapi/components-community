@@ -124,6 +124,41 @@ const Ch = createChronicle();
     { name: "南海", now: { y: 500, d: 0, m: 0 }, records: [R(495, ["商會長"], "商會長接下燈塔", { prog: { arc: "act", act: 2, i: 0 } })] }] });
   ok("線名叫 act 也照世界算", sceneNote(M, { said: "南海的商會長做過什麼", here: [], prog: { "南海": { "act": { act: 2, i: 0, st: "res" } } } }).includes("接下燈塔"));
 }
+{ /* 1.2.0：證據分級（cred）——心證、旁證講得出來但帶標注，動不了生死與時代 */
+  const M = createWorlds({ home: "沉港", worlds: [{ name: "沉港", now: { y: 9, d: 0, m: 0 }, records: [
+    R(1, ["阿滿"], "阿滿把走私鹽搬進倉庫"),
+    R(2, ["阿滿"], "阿滿早就死在外海了", { died: ["阿滿"], cred: "hearsay", by: "碼頭工人" }),
+    R(3, ["阿橋"], "阿橋認定鐵盒是官府的封存物", { cred: "belief", by: "阿橋", things: ["鐵盒"] }),
+    R(3, ["周大海"], "周大海死於沉港之夜", { died: ["周大海"] })] }] });
+  const s = sceneNote(M, { said: "阿滿去哪了", here: [] });
+  ok("傳聞死訊：不出「已經死了」硬警告", !s.includes("阿滿已經死了"));
+  ok("傳聞查得到、帶「傳聞，真偽未明」標注", s.includes("死在外海") && s.includes("碼頭工人傳的說法") && s.includes("真偽未明"));
+  ok("傳聞死訊：人還在可叫名單", /挑：[^。]*阿滿/.test(sceneNote(M, { said: "找人來幫忙", here: [] })));
+  ok("心證帶「認為，未必是事實」標注", (x => x.includes("官府的封存物") && x.includes("阿橋認為") && x.includes("未必是事實"))(sceneNote(M, { said: "鐵盒是什麼來歷", here: [] })));
+  ok("事實死訊照舊出硬警告（對照組）", sceneNote(M, { said: "周大海會來嗎", here: [] }).includes("已經死了"));
+}
+{ /* 1.2.0：出生（born）——出生前連名字都不能有，比「還沒登場」早一道 */
+  const M = createWorlds({ home: "沉港", worlds: [{ name: "沉港", now: { y: 5, d: 0, m: 0 }, records: [
+    R(6, ["小汐"], "漁家添了個女兒，取名小汐", { born: ["小汐"] }),
+    R(1, ["晴川"], "晴川在船屋過冬")] }] });
+  const s = sceneNote(M, { said: "小汐在哪", here: [] });
+  ok("出生前點名 → 出「還沒出生」", s.includes("還沒出生") && s.includes("父母輩也還不認識"));
+  ok("出生前不出「還沒登場」（被出生那道蓋掉）", !s.includes("最早出場"));   /* notYet 警告的字樣；名單固定句尾的「還沒登場」不算 */
+}
+{ /* 1.2.0：set 時間窗屬性——轉生、性轉、返老還童，AI 拿當下值 */
+  const mk = y => createWorlds({ home: "沉港", worlds: [{ name: "沉港", now: { y, d: 0, m: 0 }, records: [
+    R(5, ["阿澄"], "祭司阿澄借體重生，成了十六歲少女", { set: { "性別": "女", "年齡": "16" } }),
+    R(8, ["阿澄"], "祭司阿澄被古鏡奪走年歲", { set: { "年齡": "70" } })] }] });
+  const s6 = sceneNote(mk(6), { said: "阿澄你還好嗎", here: ["阿澄"] }), s9 = sceneNote(mk(9), { said: "阿澄你還好嗎", here: ["阿澄"] });
+  ok("set 之後：在場者印當下值", s6.includes("阿澄此刻的設定") && s6.includes("年齡：16") && s6.includes("以這一行為準"));
+  ok("後筆蓋前筆、沒蓋的留著", s9.includes("年齡：70") && s9.includes("性別：女") && !/設定：[^\n]*年齡：16/.test(s9));
+  ok("沒有 set 的在場者不印狀態行", !sceneNote(mk(9), { said: "晴川呢", here: ["晴川"] }).includes("晴川此刻的設定"));
+}
+{ /* 1.2.0：作者手填常見的簡寫 */
+  const M = createWorlds({ home: "沉港", worlds: [{ name: "沉港", now: { y: 9, d: 0, m: 0 }, records: [{ id: "y1", who: ["晴川"], text: "晴川把銅鈴埋進沙裡", things: ["銅鈴"], when: { y: 7 } }] }] });
+  const s = sceneNote(M, { said: "銅鈴是什麼", here: [] });
+  ok("when 只有年 → 不印 undefined", s.includes("銅鈴") && !s.includes("undefined"));
+}
 { /* 怪輸入不炸 */
   const M = createWorlds({ home: "北境", worlds: [{ name: "北境", records: [R(1, ["晴川"], "北境事")] }] });
   ["", "😀", "（".repeat(300), "晴川".repeat(500)].forEach(x => { let okx = true; try { sceneNote(M, { said: x }); } catch (e) { okx = false; } ok("怪輸入不炸 " + JSON.stringify(x.slice(0, 4)), okx); });

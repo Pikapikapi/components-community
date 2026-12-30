@@ -48,6 +48,35 @@ hearthroom media manifest my-game
 
 Each relation in `rels` can take `from` / `to` (a calendar window: nothing is given before it starts or after it ends) and `prog` (same shape as a record's `prog`): the relation holds only once the story has played that beat, for plot-driven ties such as becoming an apprentice, falling out or marrying. A `sceneNote` call without `prog` counts as "not played yet".
 
+### Optional fields: evidence grade, birth, changing attributes
+
+```js
+{ id: "r2", src: "chat", who: ["Harell"], text: "Harell threw the iron box into the sea", when: { y: 2 },
+  cred: "belief", by: "Wren" },          // optional: what someone believes; no cred = fact
+{ id: "r3", src: "dock", who: ["Delmar"], text: "Delmar died when the port sank", when: { y: 3 }, died: ["Delmar"],
+  cred: "hearsay", by: "dock workers" }, // optional: rumor; this death does not count
+{ id: "r4", src: "act2", who: ["Xiaoxi"], text: "Xiaoxi is born", when: { y: 6 },
+  born: ["Xiaoxi"] },                    // optional: whose birth this is (list the name in who too)
+{ id: "r5", src: "act3", who: ["Acheng"], text: "Acheng is reborn", when: { y: 4 },
+  set: { gender: "female", age: 70 } }   // optional: attributes in force from here; later records win
+```
+
+- `born`: if the person is named before the birth year, the note says "Xiaoxi is born at year 6; it is now year 5. Xiaoxi has not been born yet: this person must not appear, be mentioned or be known, and even their parents do not know the name yet." It comes before "has not appeared yet": before birth, not even the name exists.
+- `set`: when someone on stage (`here`) has set values, one more line is printed: "Acheng right now: gender: female, age: 70. When a character entry disagrees, this line wins." Key names stay in the language you wrote them. The values apply to everyone in that record's `who`, so list only the person who changed.
+- `when` can be just `{ y }`; records added during play with `things` make those item names searchable too.
+
+## Rumor and belief
+
+A record has one of three grades:
+
+| You write | Meaning | What the AI sees |
+|---|---|---|
+| no `cred` | fact | the text |
+| `cred: "belief"` + `by` | what someone believes | "[what Wren believes, not necessarily true]" before the text (no `by`: "[what someone believes, not necessarily true]") |
+| `cred: "hearsay"` + `by` | rumor or second-hand | "[rumor spread by dock workers, unverified]" before the text (no `by`: "[rumor, unverified]") |
+
+**The rule: only facts change state.** A rumored death (`died` with `cred: "hearsay"`) does not trigger the hard "is dead" warning, and the person stays on the callable list; a rumored year does not count towards their era. Belief and hearsay only add a label: death, debut, era, birth and attributes are decided by fact records alone. Data without `cred` behaves exactly as before.
+
 ## Minimal example
 
 This is the whole of `assets/game/main.mjs`; copy it as is. The `rules.json` and `welcome.md` that start it are in the minimal example of [Turn phases and cooldowns](../game-fsm/README.md). Type "What did Harell do?" and the record is appended to your line.
@@ -121,6 +150,8 @@ const M = createWorlds(DATA, { net });
 **Does the "unknown" hint give covered-up secrets away?** No. Records with `secret: 1` are dropped silently, with no hint that a secret exists.
 
 **Can one broad question blow up the note size?** No. Sentence hits are capped at 5, scene hits at 3, the body at ~650 characters; past that it closes with "ask about one item and I'll look that one up".
+
+**What is `set` for?** Things that change: reincarnation, a change of gender, growing young again. The character entry still describes the old version; the AI gets the current value, with "this line wins".
 
 **How do new in-game events enter the records?** `Ch.add(C, record)` on the home world — queryable immediately.
 

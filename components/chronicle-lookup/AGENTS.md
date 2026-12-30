@@ -74,3 +74,11 @@ const M = createWorlds(DATA, { net });
 ```
 
 The chronicle uses exactly five of its functions: `create`, `resolve`, `same`, `explain`, `lostOf`. Declare nothing in `requires.components`; both components publish independently, and the embedded copy keeps this one working alone.
+
+## 5. Evidence grade, birth and changing attributes (1.2.0)
+
+- `cred: "belief"` or `"hearsay"`, plus optional `by: "who"`. No `cred` means fact. The quoted line gets a label: "[what Wren believes, not necessarily true]" / "[what someone believes, not necessarily true]", or "[rumor spread by dock workers, unverified]" / "[rumor, unverified]" (the label follows `lang`).
+- Only fact records change state. Death, return, debut, era, birth and attributes ignore every record that has `cred`. A rumored `died` raises no "is dead" warning and keeps the person callable. A person who only has `cred` records has no debut, so a closed card (`open` unset) does not list them as callable.
+- `born: [names]` marks a birth; give it `when.y` and list the same names in `who`. Naming someone before their birth year adds "... has not been born yet: this person must not appear, be mentioned or be known, and even their parents do not know the name yet." This replaces the "has not appeared yet" warning.
+- `set: { key: value }` takes effect from that record's `when` on; later records override earlier ones, key by key. It applies to every name in `who`, so put only the person who changes there. For names in `here` that have set values the note adds "<name> right now: <key>: <value>, .... When a character entry disagrees, this line wins." Keys are printed as written. Use it for reincarnation, gender or age changes and changes of identity.
+- `when: { y }` alone is enough. Records added with `add` may carry `things`, which become searchable.
