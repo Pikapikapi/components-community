@@ -93,8 +93,12 @@ function _chronicle() {
       isDead: (n, when, text) => n + "已經死了（" + (when ? when + "，" : "") + text + "）：不得再活著出場、說話或做事，只能當作過去的事被提起。",
       pastOnly: (n, y, nowY) => n + "的紀錄只到 " + y + " 年，現在是 " + nowY + " 年：講到" + n + "要當成過去的事，不要演成現在的人。",
       banned: (n, hide) => n + "在這個時間點不會出現（時間線設定）：不要讓這個人出場、說話或插手，也不要暗示會來。" + (hide ? "" : "已有的紀錄只能當過去的事被提起。"),
+      notBorn: (n, b, now) => n + "出生於：" + b + "，現在是：" + now + "。" + n + "還沒出生，不要讓這個人出現、被提起或被認識，父母輩也還不認識這個名字。",
+      belief: by => "〔" + (by ? by + "認為" : "有人認為") + "，未必是事實〕",
+      hearsay: by => "〔" + (by ? by + "傳的說法" : "傳聞") + "，真偽未明〕",
+      stateLine: (n, s) => n + "此刻的設定：" + s + "。跟人物條目不一樣時，以這一行為準。",
       year: y => y + " 年",
-      dayOf: (y, d, mm) => y + " 年第 " + d + " 天" + (mm ? " " + mm : ""),
+      dayOf: (y, d, mm) => y + " 年" + (d != null ? "第 " + d + " 天" : "") + (mm ? " " + mm : ""),
       act: a => "第" + a + "幕",
       present: list => "（在場：" + list + "）",
       sep: "、", comma: "，", colon: "：", tail: "）",
@@ -115,8 +119,12 @@ function _chronicle() {
       isDead: (n, when, text) => n + "已经死了（" + (when ? when + "，" : "") + text + "）：不得再活着出场、说话或做事，只能当作过去的事被提起。",
       pastOnly: (n, y, nowY) => n + "的纪录只到 " + y + " 年，现在是 " + nowY + " 年：讲到" + n + "要当成过去的事，不要演成现在的人。",
       banned: (n, hide) => n + "在这个时间点不会出现（时间线设定）：不要让这个人出场、说话或插手，也不要暗示会来。" + (hide ? "" : "已有的纪录只能当过去的事被提起。"),
+      notBorn: (n, b, now) => n + "出生于：" + b + "，现在是：" + now + "。" + n + "还没出生，不要让这个人出现、被提起或被认识，父母辈也还不认识这个名字。",
+      belief: by => "〔" + (by ? by + "认为" : "有人认为") + "，未必是事实〕",
+      hearsay: by => "〔" + (by ? by + "传的说法" : "传闻") + "，真伪未明〕",
+      stateLine: (n, s) => n + "此刻的设定：" + s + "。跟人物条目不一样时，以这一行为准。",
       year: y => y + " 年",
-      dayOf: (y, d, mm) => y + " 年第 " + d + " 天" + (mm ? " " + mm : ""),
+      dayOf: (y, d, mm) => y + " 年" + (d != null ? "第 " + d + " 天" : "") + (mm ? " " + mm : ""),
       act: a => "第" + a + "幕",
       present: list => "（在场：" + list + "）",
       sep: "、", comma: "，", colon: "：", tail: "）",
@@ -137,8 +145,12 @@ function _chronicle() {
       isDead: (n, when, text) => n + " is dead (" + (when ? when + ", " : "") + text + "): this person must not appear alive, speak or act again, and may only be mentioned as a thing of the past.",
       pastOnly: (n, y, nowY) => n + "'s records end at year " + y + " and it is now year " + nowY + ": treat " + n + " as a figure of the past, not someone present.",
       banned: (n, hide) => n + " does not appear at this point in time (timeline setting): do not bring this person on stage, let them speak or interfere, and do not hint they will come." + (hide ? "" : " Existing records may only be mentioned as the past."),
+      notBorn: (n, b, now) => n + " is born at " + b + "; it is now " + now + ". " + n + " has not been born yet: this person must not appear, be mentioned or be known, and even their parents do not know the name yet.",
+      belief: by => "[" + (by ? "what " + by + " believes" : "what someone believes") + ", not necessarily true] ",
+      hearsay: by => "[" + (by ? "rumor spread by " + by : "rumor") + ", unverified] ",
+      stateLine: (n, s) => n + " right now: " + s + ". When a character entry disagrees, this line wins.",
       year: y => "year " + y,
-      dayOf: (y, d, mm) => "year " + y + ", day " + d + (mm ? " " + mm : ""),
+      dayOf: (y, d, mm) => "year " + y + (d != null ? ", day " + d : "") + (mm ? " " + mm : ""),
       act: a => "act " + a,
       present: list => " (present: " + list + ")",
       sep: ", ", comma: ", ", colon: ": ", tail: ")",
@@ -210,7 +222,7 @@ function _chronicle() {
     const guards = (ctx.quiet ? [] : mixed).concat(unknown);
     const ppl = [...new Set([].concat(...T.filter(t => t.type === "person").map(t => t.picks || [t.name])))];
     const vis = r => (!r.secret || ctx.all) && progSeen(r, ctx.prog);
-    const spanOf = n => { const ys = R.filter(r => vis(r) && r.who.includes(n) && r.when && r.when.y != null && r.when.u !== "章").map(r => +r.when.y); return ys.length ? [Math.min(...ys), Math.max(...ys)] : null; };
+    const spanOf = n => { const ys = R.filter(r => vis(r) && factual(r) && r.who.includes(n) && r.when && r.when.y != null && r.when.u !== "章").map(r => +r.when.y); return ys.length ? [Math.min(...ys), Math.max(...ys)] : null; };
     for (let i = 0; i < ppl.length; i++) for (let j = i + 1; j < ppl.length; j++) {
       const A = spanOf(ppl[i]), B = spanOf(ppl[j]);
       if (A && B && (B[0] - A[1] >= FAR || A[0] - B[1] >= FAR)) guards.push(Z.eraClash(short(ppl[i]), A[0] + (A[1] !== A[0] ? "–" + A[1] : ""), short(ppl[j]), B[0] + (B[1] !== B[0] ? "–" + B[1] : "")));
@@ -219,7 +231,8 @@ function _chronicle() {
     ppl.forEach(n => {
       const L = lifeOf(C, n, ctx), A = spanOf(n);
       if (!L.first && !L.dead && !A && !hereNames.has(n) && !R.some(r => r.who.includes(n) && vis(r)) && R.some(r => r.who.includes(n) && !(r.secret && !ctx.all) && !progSeen(r, ctx.prog))) { guards.push(Z.unknown(short(n))); return; }
-      if (ctx.now && ctx.now.y != null && L.first && tkey(L.first.when) > tkey(ctx.now)) guards.push(Z.notYet(short(n), yt(L.first.when, Z), yt(ctx.now, Z)));
+      if (ctx.now && ctx.now.y != null && L.born && tkey(L.born.when) > tkey(ctx.now)) guards.push(Z.notBorn(short(n), yt(L.born.when, Z), yt(ctx.now, Z)));
+      else if (ctx.now && ctx.now.y != null && L.first && tkey(L.first.when) > tkey(ctx.now)) guards.push(Z.notYet(short(n), yt(L.first.when, Z), yt(ctx.now, Z)));
       else if (L.dead) guards.push(Z.isDead(short(n), L.dead.when && L.dead.when.y != null ? yt(L.dead.when, Z) : "", L.dead.text.slice(0, 30)));
       else if (A && ctx.now && ctx.now.y != null && +ctx.now.y - A[1] >= FAR) guards.push(Z.pastOnly(short(n), A[1], ctx.now.y));
       const b = banOf(C, n, ctx.now);
@@ -227,17 +240,27 @@ function _chronicle() {
     });
     return { tokens: T, hits, guards, dropped };
   }
+  const factual = r => !r.cred;
   function lifeOf(C, name, ctx) {
     ctx = ctx || {};
     const vis = r => (!r.secret || ctx.all) && progSeen(r, ctx.prog);
-    const cal = C.records.filter(r => vis(r) && r.who.includes(name) && r.when && r.when.y != null);
+    const cal = C.records.filter(r => vis(r) && factual(r) && r.who.includes(name) && r.when && r.when.y != null);
     const deb = cal.filter(r => arr(r.debut).includes(name));
     const first = cal.length ? (deb.length ? deb : cal).reduce((a, r) => tkey(r.when) < tkey(a.when) ? r : a) : null;
     const seen = r => vis(r) && whenSeen(r, ctx.now);
-    const evs = C.records.filter(r => seen(r) && (arr(r.died).includes(name) || arr(r.raised).includes(name)))
+    const evs = C.records.filter(r => seen(r) && factual(r) && (arr(r.died).includes(name) || arr(r.raised).includes(name)))
       .sort((a, b) => ((a.when && a.when.y != null ? tkey(a.when) : 0) - (b.when && b.when.y != null ? tkey(b.when) : 0)) || a.n - b.n);
     const last = evs[evs.length - 1];
-    return { first, dead: last && arr(last.died).includes(name) ? last : null };
+    const bornR = C.records.filter(r => vis(r) && factual(r) && arr(r.born).includes(name) && r.when && r.when.y != null)
+      .sort((a, b) => tkey(a.when) - tkey(b.when))[0] || null;
+    return { first, dead: last && arr(last.died).includes(name) ? last : null, born: bornR };
+  }
+  function stateOf(C, name, ctx) {
+    ctx = ctx || {};
+    const vis = r => (!r.secret || ctx.all) && progSeen(r, ctx.prog);
+    const rows = C.records.filter(r => vis(r) && factual(r) && whenSeen(r, ctx.now) && r.who.includes(name) && r.set && typeof r.set === "object")
+      .sort((a, b) => ((a.when && a.when.y != null ? tkey(a.when) : 0) - (b.when && b.when.y != null ? tkey(b.when) : 0)) || a.n - b.n);
+    return rows.reduce((s, r) => Object.assign(s, r.set), {});
   }
   function scene(C, o) {
     o = o || {}; const Z = textOf(o.lang), ctx = { now: o.now, prog: o.prog, said: o.said || "", here: arr(o.here), lang: o.lang };
@@ -246,6 +269,9 @@ function _chronicle() {
     const callable = s.alive.map(x => x.n).filter(n => !hereSet.has(n) && !q.tokens.some(t => t.names && t.names.includes(n) && !t.picks.includes(n)));
     const L = q.guards.map(g => "⚠ " + g);
     q.hits.forEach(r => L.push(lineOf(r, o.lang)));
+    arr(o.here).forEach(n => { const full = C.dict[n] ? C.dict[n].name : n, st = stateOf(C, full, ctx);
+      const s = Object.keys(st).map(k => k + Z.colon + st[k]).join(Z.sep);
+      if (s) L.push(Z.stateLine(short(full), s)); });
     L.push(Z.callList(callable.map(short).join(Z.sep), false, ""));
     L.push(Z.override);
     return Z.head + L.map(x => x.startsWith("⚠") ? "- " + x : x.startsWith("- ") ? x : "- " + x).join("\n") + Z.tail;
@@ -270,7 +296,8 @@ function _chronicle() {
     const Z = textOf(lang);
     const w = r.when && r.when.show ? r.when.show : r.when && r.when.y != null ? Z.dayOf(r.when.y, r.when.d, r.when.m != null ? MIN.fmt(r.when.m) + (r.when.m2 != null ? "–" + MIN.fmt(r.when.m2) : "") : "")
       : r.when && r.when.label ? r.when.label : r.prog ? Z.act(r.prog.act) : "";
-    return "- " + [w, r.place].filter(Boolean).join(Z.comma) + (w || r.place ? Z.colon : "") + r.text + (r.who.length > 1 ? Z.present(r.who.map(short).join(Z.sep)) : "");
+    const tag = r.cred === "belief" ? Z.belief(r.by) : r.cred === "hearsay" ? Z.hearsay(r.by) : "";
+    return "- " + [w, r.place].filter(Boolean).join(Z.comma) + (w || r.place ? Z.colon : "") + tag + r.text + (r.who.length > 1 ? Z.present(r.who.map(short).join(Z.sep)) : "");
   }
   function lines(q, lang) {
     const L = q.hits.map(r => lineOf(r, lang));
@@ -284,6 +311,7 @@ function _chronicle() {
     r.who.concat(arr(r.died)).forEach(n => { if (!C.dict[n]) C.dict[n] = { type: "person", name: n }; if (short(n) !== n && !C.dict[short(n)]) C.dict[short(n)] = { type: "person", name: n }; if (workOf(n)) nameWord(C.dict, bare(n), n);
       if (/^[\u4e00-\u9fff]{3}$/.test(bare(n))) nameWord(C.dict, bare(n).slice(1), n); });
     if (r.place) String(r.place).split("·").forEach(w => { if (w.length >= 2 && !C.dict[w]) C.dict[w] = { type: "place", name: w }; });
+    arr(r.things).forEach(x => { if (x && String(x).length >= 2 && !C.dict[x]) C.dict[x] = { type: "thing", name: x }; });
     return r;
   }
   function printTree(C) {
@@ -299,7 +327,7 @@ function _chronicle() {
         if (C.trees.who[n][p].length > 6) out.push("      …共 " + C.trees.who[n][p].length + " 筆"); }); });
     return out.join("\n");
   }
-  return { build, query, lines, lineOf, add, at, lifeOf, banOf, scene, tokens, textOf, progAll, progSeen };
+  return { build, query, lines, lineOf, add, at, lifeOf, stateOf, banOf, scene, tokens, textOf, progAll, progSeen };
 }
 const Chronicle = _chronicle();
 function _relationNet() {
@@ -446,8 +474,13 @@ function _worlds(Net) {
       const alive = new Set(Ch.at(C, { now: X.now, prog }).alive.map(x => x.n)), hid = n => H.some(h => same(h, M.who(w, n)));
       if (w === M.home) [...alive].forEach(n => { const p = M.who(w, n); if (p.world === w && !hid(n) && !lost.some(t => t.all.some(q => same(p, q))) && !T.some(t => t.all.some(q => same(p, q)) && !t.picks.some(q => same(p, q)))) ok.push(n); });
       else P.filter(p => p.world === w && alive.has(p.name) && !hid(p.name)).forEach(p => ok.push(tag(p))); });
-    if (M.open && !G.length && !body.length && !E.rels.length) return "";
-    const multi = Object.keys(M.worlds).length > 1, L = [...new Set(G)].map(g => "⚠ " + g).concat(E.rels, body);
+    const stL = [];
+    if (Ch.stateOf) H.forEach(h => { const X = M.worlds[h.world]; if (!X) return;
+      const st = Ch.stateOf(X.C, h.name, { now: X.now, prog: progOf(h.world) });
+      const s = Object.keys(st).map(k => k + Z.colon + st[k]).join(Z.sep);
+      if (s) stL.push(Z.stateLine(h.name.split(/[·・]/)[0], s)); });
+    if (M.open && !G.length && !body.length && !E.rels.length && !stL.length) return "";
+    const multi = Object.keys(M.worlds).length > 1, L = [...new Set(G)].map(g => "⚠ " + g).concat(E.rels, body, stL);
     if (!M.open) L.push(Z.callList([...new Set(ok)].join(Z.sep), multi, called(M.home)));
     else if (multi) L.push(Z.homeNote(called(M.home)));
     L.push(Z.override);

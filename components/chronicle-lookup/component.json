@@ -8,8 +8,8 @@
   "files": [
     {
       "path": "dist/index.mjs",
-      "bytes": 43194,
-      "sha256": "1674917f04734c4a69a9ab6f25d40431e303c864d5ed296cc63b3c924b98dcbe"
+      "bytes": 46527,
+      "sha256": "b4b1789d2b3d19be772e12c88e3819141af3573736683436184875df7dc81d6d"
     }
   ],
   "id": "community/chronicle-lookup",
@@ -59,7 +59,7 @@
     "zh-Hans": "编年史查阅",
     "zh-Hant": "編年史查閱"
   },
-  "version": "1.1.0",
+  "version": "1.2.0",
   "cover": "media/cover.webp",
   "screenshots": [
     "media/cover.webp"
