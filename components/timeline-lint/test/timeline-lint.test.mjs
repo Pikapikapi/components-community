@@ -1,6 +1,6 @@
 /* 時間線矛盾檢查組件測試：node test/timeline-lint.test.mjs
  * 三類檢查各驗「該報」與「不該報」；人名、地名、事件全是為測試自編的。 */
-import { lint, report } from "../dist/index.mjs";
+import { lint, report, review } from "../dist/index.mjs";
 
 const T = [], ok = (n, c) => T.push([n, !!c]);
 const R = (y, who, text, x) => Object.assign({ id: text, src: "測試", who, text, when: { y, d: 0, m: 0 } }, x || {});
@@ -61,6 +61,35 @@ const one = (name, text, world) => lint([{ name, text, world }], D);
   const r = one("周大海", "工頭。", "西陲");
   ok("world 在時間線裡找不到 → 報 unknown-world", r.problems.some(p => p.kind === "unknown-world" && p.world === "西陲"));
   ok("unknown-world 報告有人話", report(r).includes("找不到") && report(r, "en").includes("not in the timeline"));
+}
+{ /* 1.1.0：死亡年交叉驗（deadY） */
+  ok("deadY 跟時間線一致 → 不報", lint([{ name: "周大海", text: "工頭。", world: "北境", dead: true, deadY: 3 }], D).problems.length === 0);
+  const r = lint([{ name: "周大海", text: "工頭。", world: "北境", dead: true, deadY: 7 }], D);
+  ok("deadY 對不上 → 報 dead-year", r.problems.length === 1 && r.problems[0].kind === "dead-year" && r.problems[0].entryYear === 7 && r.problems[0].year === 3);
+  ok("dead-year 三語報告", report(r).includes("寫錯") && report(r, "zh-Hans").includes("写错") && report(r, "en").includes("reconcile"));
+}
+{ /* 1.1.0：心證旁證（cred）不算數——傳聞死訊不報 dead-alive，傳聞年分不進時代區間 */
+  const DC = { records: [R(1, ["阿滿"], "阿滿把鹽搬進倉庫"), R(2, ["阿滿"], "阿滿早就死在外海了", { died: ["阿滿"], cred: "hearsay" }), R(90, ["阿遠"], "阿遠重建碼頭"), R(1, ["老錨"], "據說老錨年輕時跑過南岸", { cred: "hearsay" }), R(95, ["老錨"], "老錨守著燈塔")] };
+  ok("傳聞死訊 → 不報 dead-alive（人沒確定死）", !lint([{ name: "阿滿", text: "船夫。" }], DC).problems.some(p => p.kind === "dead-alive"));
+  ok("傳聞年分不進時代區間 → 同代不報 era-clash", !lint([{ name: "老錨", text: "燈塔守，跟阿遠喝過酒。" }], DC).problems.some(p => p.kind === "era-clash"));
+}
+{ /* 1.1.0：屬性窗交叉驗（attrs vs set 最新值） */
+  const DS = { records: [R(1, ["阿澄"], "祭司借體重生", { set: { "性別": "女", "年齡": "16" } }), R(5, ["阿澄"], "被古鏡奪走年歲", { set: { "年齡": "70" } })] };
+  ok("attrs 跟 set 最新值一致 → 不報", lint([{ name: "阿澄", text: "祭司。", attrs: { "性別": "女", "年齡": "70" } }], DS).problems.length === 0);
+  const r = lint([{ name: "阿澄", text: "祭司。", attrs: { "年齡": "16" } }], DS);
+  ok("attrs 停在舊值 → 報 attr-clash", r.problems.length === 1 && r.problems[0].kind === "attr-clash" && r.problems[0].key === "年齡");
+  ok("attr-clash 報告有人話", report(r).includes("改了一邊忘了另一邊"));
+  ok("set 沒寫過的鍵 → 不比不報", lint([{ name: "阿澄", text: "祭司。", attrs: { "髮色": "黑" } }], DS).problems.length === 0);
+}
+{ /* 1.1.0：review——蒸餾覆核總表（原作者過目用的那一頁） */
+  const DR = { records: [R(3, ["周大海"], "周大海死於沉港", { died: ["周大海"] }), Object.assign(R(4, ["周大海"], "據說他逃去了南洲", { cred: "hearsay" }), { ev: "第六章：碼頭上傳著", pending: "是傳聞還是伏筆，原作沒寫明" })] };
+  const h = review([{ name: "周大海", text: "工頭。" }], DR);
+  ok("review 回一頁 HTML", h.startsWith("<!doctype html>") && h.includes("紀錄總表（2 筆）"));
+  ok("review 內嵌 lint 報告", h.includes("已經有他的死訊"));
+  ok("review 有待裁清單", h.includes("待裁清單（1 筆") && h.includes("是傳聞還是伏筆"));
+  ok("review 有依據原文與匯出", h.includes("碼頭上傳著") && h.includes("function out()"));
+  ok("review 跳脫使用者文本", !review([{ name: "<script>alert(1)</script>", text: "x" }], DR).includes("<script>alert"));
+  let fine = true; try { review(null, null); review([], { records: [{ id: "x", text: "y" }] }); } catch (e) { fine = false; } ok("review 怪輸入不炸", fine);
 }
 { /* 怪輸入不炸 */
   [null, undefined, [], [null], [{}], [{ name: "" }], [{ name: "晴川", text: null }], [{ name: "😀", text: "x".repeat(5000) }]].forEach((bad, i) => {

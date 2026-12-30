@@ -2,7 +2,7 @@
 
 공개 전에 한 번 돌리는 작가용 검사예요. 세계관 항목과 연표가 어긋나는 곳을 찾아요. 항목과 연표 기록은 따로 쓰기 때문에 한쪽만 고치고 잊으면 직접 플레이해 봐야 드러나곤 해요. 이 컴포넌트는 데이터를 읽고 보고서를 출력할 뿐, 항목을 고치거나 AI를 호출하지 않아요.
 
-네 가지를 검사해요:
+여섯 가지를 검사해요:
 
 | 종류 | 보고되는 경우 |
 |---|---|
@@ -10,6 +10,8 @@
 | `era-clash` | 항목 본문에 다른 인물이 나오는데 두 사람의 기록 연도가 80년 이상 떨어져 같은 시대가 아닌 경우. |
 | `ambiguous` | 그 이름의 기록이 여러 세계에 있는데 항목이 어느 세계인지 밝히지 않은 경우. |
 | `unknown-world` | 항목의 `world`가 연표에 없는 경우. 이름이 맞지 않아 그 항목은 전혀 검사되지 않았어요. |
+| `dead-year` | 항목의 `deadY`가 연표의 사망 기록 연도와 달라요. |
+| `attr-clash` | 항목 `attrs`의 값이 연표에서 `set`한 최신 값과 달라요. |
 
 ![공개 전에 한 번 실행해서 항목과 연표가 어긋나는 곳을 먼저 잡아요](media/cover.webp)
 
@@ -29,6 +31,10 @@ hearthroom media manifest my-game
 - **항목**: `[{ name, text, world?, dead? }]` (제목, 본문, 속한 세계, 고인 여부). `name`은 기록의 `who`에 쓴 이름과 똑같아야 해요. `dead`는 0/1 필드예요. `true`(또는 `1`)면 작가가 고인임을 알고 있다고 보고 `dead-alive`는 단어 목록을 아예 보지 않아요. 생략하거나 `false`일 때만 단어 목록으로 판단해요. 고인에게는 이 필드를 먼저 쓰길 권해요.
 - **기록**: `{ home, worlds: [{ name, records }] }`. 세계가 하나면 `{ records }`로 충분하고, 이때는 항목에 `world`가 있든 없든 검사해요.
 - 기록 한 건: `who`(이름 배열), `text`, `when: { y }`(연도), 선택 `died`(누구의 사망 기록인지), 선택 `raised`(누가 되살아났는지).
+- 항목에는 `deadY`(사망 연도, 숫자)와 `attrs`(`{ 키: 값 }`, 예: `{ "age": 16 }`)도 적을 수 있어요. `dead-year`는 "Entry \"Delmar\" says the death was in year 7, but the timeline has it in year 3: one side is wrong, reconcile them.", `attr-clash`는 "Entry \"Acheng\" gives \"age\" as 16, but the latest value set by the timeline is 70: one side was changed and the other forgotten (reincarnation, gender or age changes are the usual case)."라고 보고해요. 연표가 한 번도 `set`하지 않은 키는 비교도 보고도 하지 않아요.
+- 기록에는 `set`(`{ 키: 값 }`, 이 기록부터 적용), `cred`(`"belief"` 또는 `"hearsay"`, 없으면 사실), 검토용 `ev`(근거 원문)와 `pending`(AI가 판단하지 못한 점)도 적을 수 있어요. `ev`와 `pending`은 검사에 쓰지 않아요.
+
+**소문은 치지 않아요.** `cred: "hearsay"`(또는 `"belief"`) 기록의 사망은 사망으로 보지 않아요. 항목이 그 사람을 살아 있는 것처럼 써도 `dead-alive`가 나오지 않고, 소문 속 연도는 `era-clash`의 시대 구간에도 넣지 않아요.
 
 ## 예제 1: Node로 직접 실행
 
@@ -65,7 +71,7 @@ hearthroom media manifest my-game
 
 ```js
 import { readFileSync } from 'node:fs';
-import { lint, report } from './assets/components/community/timeline-lint@1.0.0/dist/index.mjs';
+import { lint, report } from './assets/components/community/timeline-lint@1.1.0/dist/index.mjs';
 
 const [entriesFile = 'entries.json', dataFile = 'data.json', lang = 'en'] = process.argv.slice(2);
 const read = file => JSON.parse(readFileSync(file, 'utf8'));
@@ -107,12 +113,31 @@ export async function start({ use }) {
 }
 ```
 
+## 검토 총표（review）
+
+연표를 직접 쓰거나 추려 낸 뒤, 원작자가 훑어보는 페이지예요. HTML 한 페이지를 문자열로 돌려주니 파일로 저장해 브라우저로 여세요.
+
+```js
+import { readFileSync, writeFileSync } from 'node:fs';
+import { review } from './assets/components/community/timeline-lint@1.1.0/dist/index.mjs';
+
+const read = file => JSON.parse(readFileSync(file, 'utf8'));
+writeFileSync('review.html', review(read('entries.json'), read('data.json')));   // 브라우저로 review.html 열기
+```
+
+- 맨 위에 lint 보고서가 들어가요. `pending`이 달린 기록은 판단 대기 목록으로 모이니 여기부터 보세요.
+- 기록 한 건이 한 줄이고 근거 원문 `ev`가 함께 보여요. 증거 등급과 "누가 그렇게 보는지／누가 퍼뜨렸는지"는 바로 고칠 수 있고, 필요 없는 줄은 체크를 해제하세요.
+- 내보내기 버튼을 누르면 고친 JSON이 나와요. `pending`과 체크 해제한 줄은 자동으로 지워져요.
+- 기록에 `id`는 필요 없어요. 내보내기는 줄 위치로 맞춰요. 다른 최상위 필드(`rels`, `open` 등)는 내보낸 결과에 그대로 남아요.
+- 페이지 화면과 안에 들어가는 보고서는 지금은 번체 중국어만 돼요.
+
 ## API
 
 - `lint(entries, data)` → `{ problems, checked }`. 각 문제에는 `kind`와 `entry`가 있고, 종류에 따라 `world`, `year`, `who`, `a`, `b`, `worlds`가 붙어요. `checked`는 항목 수예요.
 - `report(result, lang?)` → 사람이 읽는 글.
 - `lang`: 보고서 언어. `zh-Hant`(기본), `zh-Hans`, `en` 세 가지뿐이고 그 밖의 값은 `zh-Hant`가 돼요. 한국어 카드에는 `en`을 권해요.
 - `textOf(lang)` → 그 언어의 문장 틀.
+- `review(entries, data)` → 검토 총표 HTML 문자열（위 절 참고）.
 
 `data`에는 반드시 객체를 넘기세요(기록이 없으면 `{ records: [] }`).
 

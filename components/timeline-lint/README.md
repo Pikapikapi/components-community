@@ -2,7 +2,7 @@
 
 An author-side check to run before publishing: it finds where world-book entries disagree with the timeline. Entries and dated records are written separately, so one gets edited and the other forgotten, and it usually only shows up in play. This component only reads your data and prints a report: it does not edit entries or call the AI.
 
-It checks four things:
+It checks six things:
 
 | Kind | Reported when |
 |---|---|
@@ -10,6 +10,8 @@ It checks four things:
 | `era-clash` | The entry text mentions another person whose records are 80 years or more away: they never shared an era. |
 | `ambiguous` | The name has records in more than one world and the entry does not say which. |
 | `unknown-world` | The entry's `world` is not in the timeline: the names do not match, so the entry was not checked at all. |
+| `dead-year` | The entry's `deadY` differs from the year of the death in the timeline. |
+| `attr-clash` | A value in the entry's `attrs` differs from the latest value the timeline has `set`. |
 
 ![Run it once before publishing: entries that disagree with the timeline get caught here](media/cover.webp)
 
@@ -29,6 +31,10 @@ The files go to `assets/components/community/timeline-lint@<version>/`.
 - **Entries**: `[{ name, text, world?, dead? }]`: title, body, which world it belongs to, and whether the person is dead. `name` must be exactly the name used in a record's `who`. `dead` is a yes/no (0/1) field: `true` (or `1`) says you know they are dead, and `dead-alive` then skips the word list entirely; omitted or `false` falls back to the word list. Prefer it for dead characters.
 - **Records**: `{ home, worlds: [{ name, records }] }`. With a single world, `{ records }` is enough, and entries are checked whether or not they carry a `world`.
 - Each record: `who` (array of names), `text`, `when: { y }` (year), optional `died` (whose death this records), optional `raised` (who came back).
+- Entries can also carry `deadY` (year of death, a number) and `attrs` (`{ key: value }`, e.g. `{ "age": 16 }`). `dead-year` reports "Entry \"Delmar\" says the death was in year 7, but the timeline has it in year 3: one side is wrong, reconcile them."; `attr-clash` reports "Entry \"Acheng\" gives \"age\" as 16, but the latest value set by the timeline is 70: one side was changed and the other forgotten (reincarnation, gender or age changes are the usual case)." A key the timeline never `set` is not compared or reported.
+- Records can also carry `set` (`{ key: value }`, in force from that record on), `cred` (`"belief"` or `"hearsay"`; none means fact), and two review fields, `ev` (the source sentence) and `pending` (what the AI could not decide). The checks ignore `ev` and `pending`.
+
+**Rumor does not count.** A death in a `cred: "hearsay"` (or `"belief"`) record is not a death: an entry that writes the person as alive is not reported as `dead-alive`, and rumored years are left out of the `era-clash` span.
 
 ## Example 1: run it locally with Node
 
@@ -65,7 +71,7 @@ The files go to `assets/components/community/timeline-lint@<version>/`.
 
 ```js
 import { readFileSync } from 'node:fs';
-import { lint, report } from './assets/components/community/timeline-lint@1.0.0/dist/index.mjs';
+import { lint, report } from './assets/components/community/timeline-lint@1.1.0/dist/index.mjs';
 
 const [entriesFile = 'entries.json', dataFile = 'data.json', lang = 'en'] = process.argv.slice(2);
 const read = file => JSON.parse(readFileSync(file, 'utf8'));
@@ -107,12 +113,31 @@ export async function start({ use }) {
 }
 ```
 
+## Review sheet (`review`)
+
+The page the original author reads after a timeline has been written or distilled. It returns one whole HTML page as a string: save it and open it in a browser.
+
+```js
+import { readFileSync, writeFileSync } from 'node:fs';
+import { review } from './assets/components/community/timeline-lint@1.1.0/dist/index.mjs';
+
+const read = file => JSON.parse(readFileSync(file, 'utf8'));
+writeFileSync('review.html', review(read('entries.json'), read('data.json')));   // open review.html in a browser
+```
+
+- The lint report sits at the top; records with `pending` are gathered into a to-decide list, so read that first.
+- One row per record, with its source sentence `ev`. The evidence grade and who believes or spreads it can be changed in place; untick rows you do not want.
+- The export button gives back the corrected JSON: `pending` and unticked rows are cleared.
+- Records do not need an `id`: the export matches rows by position. Every top-level field (such as `rels` or `open`) is kept unchanged in the export.
+- The page's own text and the embedded report are currently in Traditional Chinese only.
+
 ## API
 
 - `lint(entries, data)` → `{ problems, checked }`. Each problem has `kind` and `entry`, plus `world`, `year`, `who`, `a`, `b` or `worlds` depending on the kind; `checked` is the number of entries.
 - `report(result, lang?)` → readable text.
 - `lang`: report language, `zh-Hant` (default), `zh-Hans` or `en`. Anything else falls back to `zh-Hant`.
 - `textOf(lang)` → the sentence table for that language.
+- `review(entries, data)` → the review sheet as an HTML string (see above).
 
 `data` must be an object (pass `{ records: [] }` if there are no records).
 

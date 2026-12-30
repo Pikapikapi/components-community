@@ -2,7 +2,7 @@
 
 上架前跑一次的作者端检查：找出世界书词条跟时间线对不上的地方。词条和时间线记录是分开写的，改了一边忘了另一边，往往要实际游玩才撞到，这个组件让你先抓出来。它只读数据、打印报告，不会改你的词条，也不会调用 AI。
 
-检查四类：
+检查六类：
 
 | 类别 | 什么情况会报 |
 |---|---|
@@ -10,6 +10,8 @@
 | `era-clash` | 词条正文提到另一个人，两人的记录年份差了 80 年以上，根本不同时代。 |
 | `ambiguous` | 这个名字在不止一个世界有记录，词条却没标是哪个世界的。 |
 | `unknown-world` | 词条标的 `world` 在时间线里找不到，名字对不上，这条词条完全没被检查。 |
+| `dead-year` | 词条标了 `deadY`，跟时间线的死讯年份对不上。 |
+| `attr-clash` | 词条 `attrs` 写的值，跟时间线 `set` 出来的最新值不一样。 |
 
 ![上架前跑一次，词条跟时间线打架的地方先抓出来](media/cover.webp)
 
@@ -29,6 +31,10 @@ hearthroom media manifest my-game
 - **词条**：`[{ name, text, world?, dead? }]`，分别是标题、正文、属于哪个世界、是否已故。`name` 要跟记录 `who` 里的名字完全一样。`dead` 是 0/1 字段：标 `true`（或 `1`）代表你知道他已故，`dead-alive` 就完全不看词表；不写或 `false` 才退回用词表比对。已故人物建议优先用它。
 - **记录**：`{ home, worlds: [{ name, records }] }`。只有一个世界时可以简写成 `{ records }`，这时词条有没有标 `world` 都照查。
 - 每条记录：`who`（名字数组）、`text`、`when: { y }`（年份）、`died`（这条是谁的死讯，可省略）、`raised`（这条是谁复活，可省略）。
+- 词条还可以加 `deadY`（死亡年份，数字）和 `attrs`（`{ 键: 值 }`，例如 `{ "年龄": 16 }`）。`dead-year` 会报「词条“周大海”标的死亡年是第 7 年，时间线的死讯在第 3 年：两边有一边写错了，对一下。」；`attr-clash` 会报「词条“阿澄”的“年龄”写 16，时间线 set 出来的最新值是 70：改了一边忘了另一边（转生、性转、返老还童最常见）。」时间线没有 `set` 过的键不比、不报。
+- 记录还可以加 `set`（`{ 键: 值 }`，从这条起生效）、`cred`（`"belief"` 或 `"hearsay"`，不写＝事实），以及复核用的 `ev`（依据原文句）和 `pending`（AI 拿不准的点）；检查时不看 `ev`、`pending`。
+
+**传闻不算数。** `cred: "hearsay"`（或 `"belief"`）里的死讯不算死：词条把他写成活人，不会报 `dead-alive`；传闻里的年份也不算进 `era-clash` 的时代区间。
 
 ## 示例一：用 Node 在本机跑
 
@@ -65,7 +71,7 @@ hearthroom media manifest my-game
 
 ```js
 import { readFileSync } from 'node:fs';
-import { lint, report } from './assets/components/community/timeline-lint@1.0.0/dist/index.mjs';
+import { lint, report } from './assets/components/community/timeline-lint@1.1.0/dist/index.mjs';
 
 const [entriesFile = 'entries.json', dataFile = 'data.json', lang = 'zh-Hans'] = process.argv.slice(2);
 const read = file => JSON.parse(readFileSync(file, 'utf8'));
@@ -107,12 +113,31 @@ export async function start({ use }) {
 }
 ```
 
+## 复核总表（review）
+
+蒸馏或手写完时间线后，给原作者过目的那一页。它返回一整页 HTML 字符串，存成文件用浏览器打开即可。
+
+```js
+import { readFileSync, writeFileSync } from 'node:fs';
+import { review } from './assets/components/community/timeline-lint@1.1.0/dist/index.mjs';
+
+const read = file => JSON.parse(readFileSync(file, 'utf8'));
+writeFileSync('review.html', review(read('entries.json'), read('data.json')));   // 用浏览器打开 review.html
+```
+
+- 页面最上面嵌着 lint 报告；带 `pending` 的记录集中成待裁清单，先看这里。
+- 每条记录一行，附依据原文 `ev`；证据等级和“谁认为／谁传的”可以直接改，不要的行去掉勾。
+- 按导出按钮拿回改好的 JSON：`pending` 和去掉勾的行自动清掉。
+- 记录不必有 `id`：导出按行的位置对应。顶层其他字段（例如 `rels`、`open`）在导出里原样保留。
+- 页面界面和嵌入的报告目前固定是繁体中文。
+
 ## API
 
 - `lint(entries, data)` → `{ problems, checked }`。`problems` 每一项有 `kind`、`entry`，另按类别带 `world`、`year`、`who`、`a`、`b`、`worlds`；`checked` 是词条数。
 - `report(result, lang?)` → 给人看的文字。
 - `lang`：报告的语言，`zh-Hant`（默认）、`zh-Hans`、`en`。其他值一律用 `zh-Hant`。
 - `textOf(lang)` → 该语言的句式表。
+- `review(entries, data)` → 复核总表的 HTML 字符串（见上节）。
 
 `data` 一定要传对象（没有记录就传 `{ records: [] }`）。
 

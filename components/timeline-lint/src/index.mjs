@@ -93,8 +93,12 @@ function _chronicle() {
       isDead: (n, when, text) => n + "已經死了（" + (when ? when + "，" : "") + text + "）：不得再活著出場、說話或做事，只能當作過去的事被提起。",
       pastOnly: (n, y, nowY) => n + "的紀錄只到 " + y + " 年，現在是 " + nowY + " 年：講到" + n + "要當成過去的事，不要演成現在的人。",
       banned: (n, hide) => n + "在這個時間點不會出現（時間線設定）：不要讓這個人出場、說話或插手，也不要暗示會來。" + (hide ? "" : "已有的紀錄只能當過去的事被提起。"),
+      notBorn: (n, b, now) => n + "出生於：" + b + "，現在是：" + now + "。" + n + "還沒出生，不要讓這個人出現、被提起或被認識，父母輩也還不認識這個名字。",
+      belief: by => "〔" + (by ? by + "認為" : "有人認為") + "，未必是事實〕",
+      hearsay: by => "〔" + (by ? by + "傳的說法" : "傳聞") + "，真偽未明〕",
+      stateLine: (n, s) => n + "此刻的設定：" + s + "。跟人物條目不一樣時，以這一行為準。",
       year: y => y + " 年",
-      dayOf: (y, d, mm) => y + " 年第 " + d + " 天" + (mm ? " " + mm : ""),
+      dayOf: (y, d, mm) => y + " 年" + (d != null ? "第 " + d + " 天" : "") + (mm ? " " + mm : ""),
       act: a => "第" + a + "幕",
       present: list => "（在場：" + list + "）",
       sep: "、", comma: "，", colon: "：", tail: "）",
@@ -115,8 +119,12 @@ function _chronicle() {
       isDead: (n, when, text) => n + "已经死了（" + (when ? when + "，" : "") + text + "）：不得再活着出场、说话或做事，只能当作过去的事被提起。",
       pastOnly: (n, y, nowY) => n + "的纪录只到 " + y + " 年，现在是 " + nowY + " 年：讲到" + n + "要当成过去的事，不要演成现在的人。",
       banned: (n, hide) => n + "在这个时间点不会出现（时间线设定）：不要让这个人出场、说话或插手，也不要暗示会来。" + (hide ? "" : "已有的纪录只能当过去的事被提起。"),
+      notBorn: (n, b, now) => n + "出生于：" + b + "，现在是：" + now + "。" + n + "还没出生，不要让这个人出现、被提起或被认识，父母辈也还不认识这个名字。",
+      belief: by => "〔" + (by ? by + "认为" : "有人认为") + "，未必是事实〕",
+      hearsay: by => "〔" + (by ? by + "传的说法" : "传闻") + "，真伪未明〕",
+      stateLine: (n, s) => n + "此刻的设定：" + s + "。跟人物条目不一样时，以这一行为准。",
       year: y => y + " 年",
-      dayOf: (y, d, mm) => y + " 年第 " + d + " 天" + (mm ? " " + mm : ""),
+      dayOf: (y, d, mm) => y + " 年" + (d != null ? "第 " + d + " 天" : "") + (mm ? " " + mm : ""),
       act: a => "第" + a + "幕",
       present: list => "（在场：" + list + "）",
       sep: "、", comma: "，", colon: "：", tail: "）",
@@ -137,8 +145,12 @@ function _chronicle() {
       isDead: (n, when, text) => n + " is dead (" + (when ? when + ", " : "") + text + "): this person must not appear alive, speak or act again, and may only be mentioned as a thing of the past.",
       pastOnly: (n, y, nowY) => n + "'s records end at year " + y + " and it is now year " + nowY + ": treat " + n + " as a figure of the past, not someone present.",
       banned: (n, hide) => n + " does not appear at this point in time (timeline setting): do not bring this person on stage, let them speak or interfere, and do not hint they will come." + (hide ? "" : " Existing records may only be mentioned as the past."),
+      notBorn: (n, b, now) => n + " is born at " + b + "; it is now " + now + ". " + n + " has not been born yet: this person must not appear, be mentioned or be known, and even their parents do not know the name yet.",
+      belief: by => "[" + (by ? "what " + by + " believes" : "what someone believes") + ", not necessarily true] ",
+      hearsay: by => "[" + (by ? "rumor spread by " + by : "rumor") + ", unverified] ",
+      stateLine: (n, s) => n + " right now: " + s + ". When a character entry disagrees, this line wins.",
       year: y => "year " + y,
-      dayOf: (y, d, mm) => "year " + y + ", day " + d + (mm ? " " + mm : ""),
+      dayOf: (y, d, mm) => "year " + y + (d != null ? ", day " + d : "") + (mm ? " " + mm : ""),
       act: a => "act " + a,
       present: list => " (present: " + list + ")",
       sep: ", ", comma: ", ", colon: ": ", tail: ")",
@@ -210,7 +222,7 @@ function _chronicle() {
     const guards = (ctx.quiet ? [] : mixed).concat(unknown);
     const ppl = [...new Set([].concat(...T.filter(t => t.type === "person").map(t => t.picks || [t.name])))];
     const vis = r => (!r.secret || ctx.all) && progSeen(r, ctx.prog);
-    const spanOf = n => { const ys = R.filter(r => vis(r) && r.who.includes(n) && r.when && r.when.y != null && r.when.u !== "章").map(r => +r.when.y); return ys.length ? [Math.min(...ys), Math.max(...ys)] : null; };
+    const spanOf = n => { const ys = R.filter(r => vis(r) && factual(r) && r.who.includes(n) && r.when && r.when.y != null && r.when.u !== "章").map(r => +r.when.y); return ys.length ? [Math.min(...ys), Math.max(...ys)] : null; };
     for (let i = 0; i < ppl.length; i++) for (let j = i + 1; j < ppl.length; j++) {
       const A = spanOf(ppl[i]), B = spanOf(ppl[j]);
       if (A && B && (B[0] - A[1] >= FAR || A[0] - B[1] >= FAR)) guards.push(Z.eraClash(short(ppl[i]), A[0] + (A[1] !== A[0] ? "–" + A[1] : ""), short(ppl[j]), B[0] + (B[1] !== B[0] ? "–" + B[1] : "")));
@@ -218,8 +230,9 @@ function _chronicle() {
     const hereNames = new Set(arr(ctx.here).map(x => C.dict[x] ? C.dict[x].name : x));
     ppl.forEach(n => {
       const L = lifeOf(C, n, ctx), A = spanOf(n);
-      if (!L.first && !L.dead && !A && !hereNames.has(n) && R.some(r => r.who.includes(n) && !(r.secret && !ctx.all) && !progSeen(r, ctx.prog))) { guards.push(Z.unknown(short(n))); return; }
-      if (ctx.now && ctx.now.y != null && L.first && tkey(L.first.when) > tkey(ctx.now)) guards.push(Z.notYet(short(n), yt(L.first.when, Z), yt(ctx.now, Z)));
+      if (!L.first && !L.dead && !A && !hereNames.has(n) && !R.some(r => r.who.includes(n) && vis(r)) && R.some(r => r.who.includes(n) && !(r.secret && !ctx.all) && !progSeen(r, ctx.prog))) { guards.push(Z.unknown(short(n))); return; }
+      if (ctx.now && ctx.now.y != null && L.born && tkey(L.born.when) > tkey(ctx.now)) guards.push(Z.notBorn(short(n), yt(L.born.when, Z), yt(ctx.now, Z)));
+      else if (ctx.now && ctx.now.y != null && L.first && tkey(L.first.when) > tkey(ctx.now)) guards.push(Z.notYet(short(n), yt(L.first.when, Z), yt(ctx.now, Z)));
       else if (L.dead) guards.push(Z.isDead(short(n), L.dead.when && L.dead.when.y != null ? yt(L.dead.when, Z) : "", L.dead.text.slice(0, 30)));
       else if (A && ctx.now && ctx.now.y != null && +ctx.now.y - A[1] >= FAR) guards.push(Z.pastOnly(short(n), A[1], ctx.now.y));
       const b = banOf(C, n, ctx.now);
@@ -227,17 +240,27 @@ function _chronicle() {
     });
     return { tokens: T, hits, guards, dropped };
   }
+  const factual = r => !r.cred;
   function lifeOf(C, name, ctx) {
     ctx = ctx || {};
     const vis = r => (!r.secret || ctx.all) && progSeen(r, ctx.prog);
-    const cal = C.records.filter(r => vis(r) && r.who.includes(name) && r.when && r.when.y != null);
+    const cal = C.records.filter(r => vis(r) && factual(r) && r.who.includes(name) && r.when && r.when.y != null);
     const deb = cal.filter(r => arr(r.debut).includes(name));
     const first = cal.length ? (deb.length ? deb : cal).reduce((a, r) => tkey(r.when) < tkey(a.when) ? r : a) : null;
     const seen = r => vis(r) && whenSeen(r, ctx.now);
-    const evs = C.records.filter(r => seen(r) && (arr(r.died).includes(name) || arr(r.raised).includes(name)))
+    const evs = C.records.filter(r => seen(r) && factual(r) && (arr(r.died).includes(name) || arr(r.raised).includes(name)))
       .sort((a, b) => ((a.when && a.when.y != null ? tkey(a.when) : 0) - (b.when && b.when.y != null ? tkey(b.when) : 0)) || a.n - b.n);
     const last = evs[evs.length - 1];
-    return { first, dead: last && arr(last.died).includes(name) ? last : null };
+    const bornR = C.records.filter(r => vis(r) && factual(r) && arr(r.born).includes(name) && r.when && r.when.y != null)
+      .sort((a, b) => tkey(a.when) - tkey(b.when))[0] || null;
+    return { first, dead: last && arr(last.died).includes(name) ? last : null, born: bornR };
+  }
+  function stateOf(C, name, ctx) {
+    ctx = ctx || {};
+    const vis = r => (!r.secret || ctx.all) && progSeen(r, ctx.prog);
+    const rows = C.records.filter(r => vis(r) && factual(r) && whenSeen(r, ctx.now) && r.who.includes(name) && r.set && typeof r.set === "object")
+      .sort((a, b) => ((a.when && a.when.y != null ? tkey(a.when) : 0) - (b.when && b.when.y != null ? tkey(b.when) : 0)) || a.n - b.n);
+    return rows.reduce((s, r) => Object.assign(s, r.set), {});
   }
   function scene(C, o) {
     o = o || {}; const Z = textOf(o.lang), ctx = { now: o.now, prog: o.prog, said: o.said || "", here: arr(o.here), lang: o.lang };
@@ -246,6 +269,9 @@ function _chronicle() {
     const callable = s.alive.map(x => x.n).filter(n => !hereSet.has(n) && !q.tokens.some(t => t.names && t.names.includes(n) && !t.picks.includes(n)));
     const L = q.guards.map(g => "⚠ " + g);
     q.hits.forEach(r => L.push(lineOf(r, o.lang)));
+    arr(o.here).forEach(n => { const full = C.dict[n] ? C.dict[n].name : n, st = stateOf(C, full, ctx);
+      const s = Object.keys(st).map(k => k + Z.colon + st[k]).join(Z.sep);
+      if (s) L.push(Z.stateLine(short(full), s)); });
     L.push(Z.callList(callable.map(short).join(Z.sep), false, ""));
     L.push(Z.override);
     return Z.head + L.map(x => x.startsWith("⚠") ? "- " + x : x.startsWith("- ") ? x : "- " + x).join("\n") + Z.tail;
@@ -270,7 +296,8 @@ function _chronicle() {
     const Z = textOf(lang);
     const w = r.when && r.when.show ? r.when.show : r.when && r.when.y != null ? Z.dayOf(r.when.y, r.when.d, r.when.m != null ? MIN.fmt(r.when.m) + (r.when.m2 != null ? "–" + MIN.fmt(r.when.m2) : "") : "")
       : r.when && r.when.label ? r.when.label : r.prog ? Z.act(r.prog.act) : "";
-    return "- " + [w, r.place].filter(Boolean).join(Z.comma) + (w || r.place ? Z.colon : "") + r.text + (r.who.length > 1 ? Z.present(r.who.map(short).join(Z.sep)) : "");
+    const tag = r.cred === "belief" ? Z.belief(r.by) : r.cred === "hearsay" ? Z.hearsay(r.by) : "";
+    return "- " + [w, r.place].filter(Boolean).join(Z.comma) + (w || r.place ? Z.colon : "") + tag + r.text + (r.who.length > 1 ? Z.present(r.who.map(short).join(Z.sep)) : "");
   }
   function lines(q, lang) {
     const L = q.hits.map(r => lineOf(r, lang));
@@ -284,6 +311,7 @@ function _chronicle() {
     r.who.concat(arr(r.died)).forEach(n => { if (!C.dict[n]) C.dict[n] = { type: "person", name: n }; if (short(n) !== n && !C.dict[short(n)]) C.dict[short(n)] = { type: "person", name: n }; if (workOf(n)) nameWord(C.dict, bare(n), n);
       if (/^[\u4e00-\u9fff]{3}$/.test(bare(n))) nameWord(C.dict, bare(n).slice(1), n); });
     if (r.place) String(r.place).split("·").forEach(w => { if (w.length >= 2 && !C.dict[w]) C.dict[w] = { type: "place", name: w }; });
+    arr(r.things).forEach(x => { if (x && String(x).length >= 2 && !C.dict[x]) C.dict[x] = { type: "thing", name: x }; });
     return r;
   }
   function printTree(C) {
@@ -299,7 +327,7 @@ function _chronicle() {
         if (C.trees.who[n][p].length > 6) out.push("      …共 " + C.trees.who[n][p].length + " 筆"); }); });
     return out.join("\n");
   }
-  return { build, add, lifeOf, progAll, textOf };
+  return { build, add, lifeOf, stateOf, progAll, textOf };
 }
 const Chronicle = _chronicle();
 function _timelineLint() {
@@ -318,6 +346,8 @@ function _timelineLint() {
   const TXT = {
     "zh-Hant": {
       deadAlive: (e, w, y) => "詞條「" + e + "」把他寫成還活著，時間線" + (w ? "〈" + w + "〉" : "") + (y != null ? "第 " + y + " 年" : "") + "已經有他的死訊。標 dead: true，或改詞條、加「生前」「已故」這類字。",
+      deadYear: (e, ey, ty) => "詞條「" + e + "」標的死亡年是第 " + ey + " 年，時間線的死訊在第 " + ty + " 年：兩邊有一邊寫錯了，對一下。",
+      attrClash: (e, k, ev, tv) => "詞條「" + e + "」的「" + k + "」寫 " + ev + "，時間線 set 出來的最新值是 " + tv + "：改了一邊忘了另一邊（轉生、性轉、返老還童最常見）。",
       eraClash: (e, a, as, b, bs) => "詞條「" + e + "」提到" + b + "，但" + a + "的紀錄在 " + as + " 年、" + b + "的在 " + bs + " 年，兩人差了一個時代：別把他們寫成見過面。",
       ambiguous: (e, ws) => "詞條「" + e + "」這個名字在 " + ws.map(w => "〈" + w + "〉").join("、") + " 都有紀錄，詞條沒標是哪個世界的：加 world 欄位，不然查閱會選錯人。",
       unknownWorld: (e, w, ws) => "詞條「" + e + "」標的世界〈" + w + "〉在時間線裡找不到" + (ws.length ? "（時間線裡有：" + ws.map(x => "〈" + x + "〉").join("、") + "）" : "") + "：名字對不上，這條詞條完全沒被檢查。",
@@ -326,6 +356,8 @@ function _timelineLint() {
     },
     "zh-Hans": {
       deadAlive: (e, w, y) => "词条“" + e + "”把他写成还活着，时间线" + (w ? "〈" + w + "〉" : "") + (y != null ? "第 " + y + " 年" : "") + "已经有他的死讯。标 dead: true，或改词条、加“生前”“已故”这类字。",
+      deadYear: (e, ey, ty) => "词条“" + e + "”标的死亡年是第 " + ey + " 年，时间线的死讯在第 " + ty + " 年：两边有一边写错了，对一下。",
+      attrClash: (e, k, ev, tv) => "词条“" + e + "”的“" + k + "”写 " + ev + "，时间线 set 出来的最新值是 " + tv + "：改了一边忘了另一边（转生、性转、返老还童最常见）。",
       eraClash: (e, a, as, b, bs) => "词条“" + e + "”提到" + b + "，但" + a + "的纪录在 " + as + " 年、" + b + "的在 " + bs + " 年，两人差了一个时代：别把他们写成见过面。",
       ambiguous: (e, ws) => "词条“" + e + "”这个名字在 " + ws.map(w => "〈" + w + "〉").join("、") + " 都有纪录，词条没标是哪个世界的：加 world 字段，不然查阅会选错人。",
       unknownWorld: (e, w, ws) => "词条“" + e + "”标的世界〈" + w + "〉在时间线里找不到" + (ws.length ? "（时间线里有：" + ws.map(x => "〈" + x + "〉").join("、") + "）" : "") + "：名字对不上，这条词条完全没被检查。",
@@ -334,6 +366,8 @@ function _timelineLint() {
     },
     "en": {
       deadAlive: (e, w, y) => "Entry \"" + e + "\" treats them as alive, but the timeline" + (w ? " of " + w : "") + " has their death" + (y != null ? " in year " + y : "") + ". Set dead: true on the entry, or fix its text / mark it with \"the late\" / \"deceased\".",
+      deadYear: (e, ey, ty) => "Entry \"" + e + "\" says the death was in year " + ey + ", but the timeline has it in year " + ty + ": one side is wrong, reconcile them.",
+      attrClash: (e, k, ev, tv) => "Entry \"" + e + "\" gives \"" + k + "\" as " + ev + ", but the latest value set by the timeline is " + tv + ": one side was changed and the other forgotten (reincarnation, gender or age changes are the usual case).",
       eraClash: (e, a, as, b, bs) => "Entry \"" + e + "\" mentions " + b + ", but " + a + "'s records are from " + as + " and " + b + "'s from " + bs + ". They share no era: do not write them as having met.",
       ambiguous: (e, ws) => "Entry \"" + e + "\" matches people in " + ws.join(", ") + ". Add a world field, or lookups may pick the wrong one.",
       unknownWorld: (e, w, ws) => "Entry \"" + e + "\" names a world (" + w + ") that is not in the timeline" + (ws.length ? " (the timeline has: " + ws.join(", ") + ")" : "") + ": the names do not match, so this entry was not checked at all.",
@@ -343,7 +377,7 @@ function _timelineLint() {
   };
   const textOf = lang => TXT[lang] || TXT["zh-Hant"];
   function spanOf(C, name) {
-    const ys = C.records.filter(r => (r.who.includes(name) || arr(r.died).includes(name)) && r.when && r.when.y != null).map(r => +r.when.y);
+    const ys = C.records.filter(r => !r.cred && (r.who.includes(name) || arr(r.died).includes(name)) && r.when && r.when.y != null).map(r => +r.when.y);
     return ys.length ? [Math.min(...ys), Math.max(...ys)] : null;
   }
   function lint(entries, data, opts) {
@@ -364,6 +398,13 @@ function _timelineLint() {
       const body = text + " " + e.name;
       if (L && L.dead && !e.dead && !DEAD_WORDS.some(w => found(body, w)))
         problems.push({ kind: "dead-alive", entry: e.name, world: b.name, year: L.dead.when && L.dead.when.y });
+      if (L && L.dead && e.deadY != null && L.dead.when && L.dead.when.y != null && +e.deadY !== +L.dead.when.y)
+        problems.push({ kind: "dead-year", entry: e.name, world: b.name, entryYear: +e.deadY, year: +L.dead.when.y });
+      if (e.attrs && typeof e.attrs === "object" && Ch.stateOf) {
+        const st = Ch.stateOf(b.C, e.name, b.ctx);
+        Object.keys(e.attrs).forEach(k => { if (st[k] != null && String(st[k]) !== String(e.attrs[k]))
+          problems.push({ kind: "attr-clash", entry: e.name, world: b.name, key: k, entryVal: e.attrs[k], val: st[k] }); });
+      }
       const A = spanOf(b.C, e.name);
       if (A) {
         const names = [...new Set([].concat(...b.C.records.map(r => r.who.concat(arr(r.died)))))];
@@ -379,6 +420,8 @@ function _timelineLint() {
     const Z = textOf(lang), span = s => s[0] + (s[1] !== s[0] ? "–" + s[1] : "");
     const L = res.problems.map(p =>
       p.kind === "dead-alive" ? "- " + Z.deadAlive(p.entry, p.world, p.year) :
+      p.kind === "dead-year" ? "- " + Z.deadYear(p.entry, p.entryYear, p.year) :
+      p.kind === "attr-clash" ? "- " + Z.attrClash(p.entry, p.key, p.entryVal, p.val) :
       p.kind === "era-clash" ? "- " + Z.eraClash(p.entry, p.entry, span(p.a), p.who, span(p.b)) :
       p.kind === "unknown-world" ? "- " + Z.unknownWorld(p.entry, p.world, p.worlds) :
       "- " + Z.ambiguous(p.entry, p.worlds));
@@ -387,5 +430,61 @@ function _timelineLint() {
   return { lint, report, textOf };
 }
 const TimelineLint = _timelineLint();
+function _timelineReview() {
+  const Lint = TimelineLint;
+  const arr = x => Array.isArray(x) ? x : x == null ? [] : [x];
+  const esc = s => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  function page(entries, data) {
+    entries = arr(entries); data = data || {};
+    const worlds = data.worlds ? data.worlds : [{ name: "", records: arr(data.records) }];
+    const lintTxt = Lint.report(Lint.lint(entries, data));
+    const CRED = { "": "事實", belief: "心證（某人認為）", hearsay: "旁證（傳聞）" };
+    const rows = [];
+    worlds.forEach((w, wi) => arr(w.records).forEach((r, k) => rows.push({ w: w.name || "", wi, k, r })));
+    rows.sort((a, b) => (a.w > b.w ? 1 : a.w < b.w ? -1 : 0) || (((a.r.when || {}).y || 0) - ((b.r.when || {}).y || 0)));
+    const pend = rows.filter(x => x.r.pending);
+    const opt = c => Object.keys(CRED).map(k => `<option value="${k}"${(c || "") === k ? " selected" : ""}>${CRED[k]}</option>`).join("");
+    const life = r => [arr(r.born).length ? "出生：" + arr(r.born).join("、") : "", arr(r.died).length ? "死訊：" + arr(r.died).join("、") : "", arr(r.raised).length ? "復活：" + arr(r.raised).join("、") : ""].filter(Boolean).join("；");
+    const tr = (x, i) => `<tr data-i="${i}"${x.r.pending ? ' class="pend"' : ""}><td><input type="checkbox" checked></td><td>${esc(x.w)}</td><td>${x.r.when && x.r.when.y != null ? esc(x.r.when.y) : ""}</td><td>${esc(arr(x.r.who).join("、"))}</td><td>${esc(x.r.text)}${life(x.r) ? `<br><small class="lf">${esc(life(x.r))}</small>` : ""}${x.r.set ? `<br><small class="st">set：${esc(Object.keys(x.r.set).map(k => k + "=" + x.r.set[k]).join("、"))}</small>` : ""}</td><td><select class="cred">${opt(x.r.cred)}</select><input class="by" placeholder="誰認為／誰傳的" value="${esc(x.r.by || "")}"></td><td class="ev">${esc(x.r.ev || "")}</td><td class="pd">${esc(x.r.pending || "")}</td></tr>`;
+    return `<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>時間線蒸餾覆核</title><style>
+  body{font:15px/1.7 system-ui,"Microsoft JhengHei",sans-serif;margin:24px auto;max-width:1100px;color:#222;padding:0 12px}
+  h1{font-size:22px}h2{font-size:17px;margin-top:28px;border-left:4px solid #888;padding-left:8px}
+  table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{border:1px solid #ccc;padding:5px 7px;vertical-align:top;text-align:left}
+  th{background:#f3f3f3}tr.pend{background:#fff7dc}.lf{color:#a33}.st{color:#36c}.ev{color:#666;max-width:220px}.pd{color:#a60;max-width:160px}
+  select,input{font:13px system-ui;margin:1px 0}input.by{width:110px}
+  pre{background:#f6f6f6;padding:10px;white-space:pre-wrap;border:1px solid #ddd}
+  button{font:14px system-ui;padding:6px 14px;margin:8px 0}textarea{width:100%;height:160px;font:12px monospace}
+  .note{color:#666;font-size:13.5px}</style>
+  <h1>時間線蒸餾覆核</h1>
+  <p class="note">這一頁是 AI 從文本蒸餾出來的時間線，給原作者過目用：<b>每一列看一眼</b>——文本對不對、年分對不對、證據等級對不對（事實／心證／旁證可直接改）。不要的列把勾拿掉。黃底是 AI 判不動的，「待裁」欄寫著它卡在哪，請你裁。看完按最下面的「匯出」，把 JSON 貼回時間線檔。</p>
+  <h2>矛盾檢查（timeline-lint）</h2><pre>${esc(lintTxt)}</pre>
+  ${pend.length ? `<h2>待裁清單（${pend.length} 筆，先看這裡）</h2><ul>${pend.map(x => `<li><b>${esc(arr(x.r.who).join("、"))}</b>（${esc(x.w)}${x.r.when && x.r.when.y != null ? "，第 " + esc(x.r.when.y) + " 年" : ""}）：${esc(x.r.text)}——<span style="color:#a60">${esc(x.r.pending)}</span></li>`).join("")}</ul>` : ""}
+  <h2>紀錄總表（${rows.length} 筆）</h2>
+  <table><tr><th>留</th><th>世界</th><th>年</th><th>誰</th><th>文本（含生死、屬性）</th><th>證據等級</th><th>依據原文</th><th>待裁</th></tr>
+  ${rows.map(tr).join("\n")}</table>
+  <h2>匯出</h2>
+  <button onclick="out()">匯出改好的時間線 JSON</button>
+  <textarea id="o" placeholder="按上面的按鈕，結果出現在這裡；全選複製貼回時間線檔"></textarea>
+  <script>
+  const DATA=${JSON.stringify(data, null, 0).replace(/</g, "\\u003c")};
+  const ROWS=${JSON.stringify(rows.map(x => ({ wi: x.wi, k: x.k })), null, 0).replace(/</g, "\\u003c")};
+  function out(){
+    const trs=[...document.querySelectorAll("tr[data-i]")],drop=new Set(),ed={};
+    trs.forEach(tr=>{const i=+tr.dataset.i;if(!tr.querySelector("input[type=checkbox]").checked)drop.add(i);
+      ed[i]={cred:tr.querySelector(".cred").value,by:tr.querySelector(".by").value.trim()}});
+    const D=JSON.parse(JSON.stringify(DATA));
+    const ws=D.worlds||[{records:D.records||[]}];
+    ws.forEach((w,wi)=>{w.records=(w.records||[]).filter((r,k)=>{
+      const i=ROWS.findIndex(x=>x.wi===wi&&x.k===k);if(i<0)return true;if(drop.has(i))return false;
+      const e=ed[i];if(e.cred)r.cred=e.cred;else delete r.cred;if(e.by)r.by=e.by;else delete r.by;delete r.pending;return true})});
+    if(!D.worlds)D.records=ws[0].records;
+    document.getElementById("o").value=JSON.stringify(D,null,1);
+  }
+  </script></html>`;
+  }
+  return { page };
+}
 export const { lint, report, textOf } = TimelineLint;
-export default TimelineLint;
+export const review = _timelineReview().page;
+export default { lint: TimelineLint.lint, report: TimelineLint.report, textOf: TimelineLint.textOf, review: _timelineReview().page };
