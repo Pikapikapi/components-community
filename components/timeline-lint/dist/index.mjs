@@ -434,21 +434,44 @@ function _timelineReview() {
   const Lint = TimelineLint;
   const arr = x => Array.isArray(x) ? x : x == null ? [] : [x];
   const esc = s => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  function page(entries, data) {
+  const TXT = {
+    "zh-Hant": { title: "時間線蒸餾覆核", font: '"Microsoft JhengHei"',
+      note: "這一頁是 AI 從文本蒸餾出來的時間線，給原作者過目用：<b>每一列看一眼</b>——文本對不對、年分對不對、證據等級對不對（事實／心證／旁證可直接改）。不要的列把勾拿掉。黃底是 AI 判不動的，「待裁」欄寫著它卡在哪，請你裁。看完按最下面的「匯出」，把 JSON 貼回時間線檔。",
+      lint: "矛盾檢查（timeline-lint）", pendH: n => "待裁清單（" + n + " 筆，先看這裡）", tableH: n => "紀錄總表（" + n + " 筆）",
+      th: ["留", "世界", "年", "誰", "文本（含生死、屬性）", "證據等級", "依據原文", "待裁"],
+      cred: { "": "事實", belief: "心證（某人認為）", hearsay: "旁證（傳聞）" }, byPh: "誰認為／誰傳的",
+      born: "出生：", died: "死訊：", raised: "復活：", yearAt: y => "，第 " + y + " 年",
+      exportH: "匯出", exportBtn: "匯出改好的時間線 JSON", outPh: "按上面的按鈕，結果出現在這裡；全選複製貼回時間線檔" },
+    "zh-Hans": { title: "时间线蒸馏复核", font: '"Microsoft YaHei"',
+      note: "这一页是 AI 从文本蒸馏出来的时间线，给原作者过目用：<b>每一行看一眼</b>——文本对不对、年份对不对、证据等级对不对（事实／心证／旁证可直接改）。不要的行把勾去掉。黄底是 AI 判不动的，“待裁”栏写着它卡在哪，请你裁。看完按最下面的“导出”，把 JSON 贴回时间线文件。",
+      lint: "矛盾检查（timeline-lint）", pendH: n => "待裁清单（" + n + " 条，先看这里）", tableH: n => "记录总表（" + n + " 条）",
+      th: ["留", "世界", "年", "谁", "文本（含生死、属性）", "证据等级", "依据原文", "待裁"],
+      cred: { "": "事实", belief: "心证（某人认为）", hearsay: "旁证（传闻）" }, byPh: "谁认为／谁传的",
+      born: "出生：", died: "死讯：", raised: "复活：", yearAt: y => "，第 " + y + " 年",
+      exportH: "导出", exportBtn: "导出改好的时间线 JSON", outPh: "按上面的按钮，结果出现在这里；全选复制贴回时间线文件" },
+    en: { title: "Timeline distillation review", font: "sans-serif",
+      note: "This page holds the timeline an AI distilled from your prose, for you — the original author — to look over: <b>glance at every row</b> — is the text right, the year right, the evidence grade right (fact / belief / hearsay can be changed in place). Untick rows you do not want. Yellow rows are the ones the AI could not decide; the \"to rule on\" column says where it got stuck. When done, press Export at the bottom and paste the JSON back into your timeline file.",
+      lint: "Conflict check (timeline-lint)", pendH: n => "To rule on (" + n + " records, start here)", tableH: n => "All records (" + n + ")",
+      th: ["Keep", "World", "Year", "Who", "Text (with life events and attributes)", "Evidence", "Source quote", "To rule on"],
+      cred: { "": "Fact", belief: "Belief (someone thinks so)", hearsay: "Hearsay (rumor)" }, byPh: "who thinks / who spread it",
+      born: "Born: ", died: "Death: ", raised: "Raised: ", yearAt: y => ", year " + y,
+      exportH: "Export", exportBtn: "Export the corrected timeline JSON", outPh: "Press the button above; the result appears here. Select all, copy, and paste it back into your timeline file." } };
+  const textOf = l => TXT[l] || TXT["zh-Hant"];
+  function page(entries, data, opts) {
     entries = arr(entries); data = data || {};
+    const lang = (opts || {}).lang, Z = textOf(lang), langAttr = TXT[lang] ? lang : "zh-Hant";
     const worlds = data.worlds ? data.worlds : [{ name: "", records: arr(data.records) }];
-    const lintTxt = Lint.report(Lint.lint(entries, data));
-    const CRED = { "": "事實", belief: "心證（某人認為）", hearsay: "旁證（傳聞）" };
+    const lintTxt = Lint.report(Lint.lint(entries, data), lang);
     const rows = [];
     worlds.forEach((w, wi) => arr(w.records).forEach((r, k) => rows.push({ w: w.name || "", wi, k, r })));
     rows.sort((a, b) => (a.w > b.w ? 1 : a.w < b.w ? -1 : 0) || (((a.r.when || {}).y || 0) - ((b.r.when || {}).y || 0)));
     const pend = rows.filter(x => x.r.pending);
-    const opt = c => Object.keys(CRED).map(k => `<option value="${k}"${(c || "") === k ? " selected" : ""}>${CRED[k]}</option>`).join("");
-    const life = r => [arr(r.born).length ? "出生：" + arr(r.born).join("、") : "", arr(r.died).length ? "死訊：" + arr(r.died).join("、") : "", arr(r.raised).length ? "復活：" + arr(r.raised).join("、") : ""].filter(Boolean).join("；");
-    const tr = (x, i) => `<tr data-i="${i}"${x.r.pending ? ' class="pend"' : ""}><td><input type="checkbox" checked></td><td>${esc(x.w)}</td><td>${x.r.when && x.r.when.y != null ? esc(x.r.when.y) : ""}</td><td>${esc(arr(x.r.who).join("、"))}</td><td>${esc(x.r.text)}${life(x.r) ? `<br><small class="lf">${esc(life(x.r))}</small>` : ""}${x.r.set ? `<br><small class="st">set：${esc(Object.keys(x.r.set).map(k => k + "=" + x.r.set[k]).join("、"))}</small>` : ""}</td><td><select class="cred">${opt(x.r.cred)}</select><input class="by" placeholder="誰認為／誰傳的" value="${esc(x.r.by || "")}"></td><td class="ev">${esc(x.r.ev || "")}</td><td class="pd">${esc(x.r.pending || "")}</td></tr>`;
-    return `<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>時間線蒸餾覆核</title><style>
-  body{font:15px/1.7 system-ui,"Microsoft JhengHei",sans-serif;margin:24px auto;max-width:1100px;color:#222;padding:0 12px}
+    const opt = c => Object.keys(Z.cred).map(k => `<option value="${k}"${(c || "") === k ? " selected" : ""}>${Z.cred[k]}</option>`).join("");
+    const life = r => [arr(r.born).length ? Z.born + arr(r.born).join("、") : "", arr(r.died).length ? Z.died + arr(r.died).join("、") : "", arr(r.raised).length ? Z.raised + arr(r.raised).join("、") : ""].filter(Boolean).join("；");
+    const trOf = (x, i) => `<tr data-i="${i}"${x.r.pending ? ' class="pend"' : ""}><td><input type="checkbox" checked></td><td>${esc(x.w)}</td><td>${x.r.when && x.r.when.y != null ? esc(x.r.when.y) : ""}</td><td>${esc(arr(x.r.who).join("、"))}</td><td>${esc(x.r.text)}${life(x.r) ? `<br><small class="lf">${esc(life(x.r))}</small>` : ""}${x.r.set ? `<br><small class="st">set：${esc(Object.keys(x.r.set).map(k => k + "=" + x.r.set[k]).join("、"))}</small>` : ""}</td><td><select class="cred">${opt(x.r.cred)}</select><input class="by" placeholder="${esc(Z.byPh)}" value="${esc(x.r.by || "")}"></td><td class="ev">${esc(x.r.ev || "")}</td><td class="pd">${esc(x.r.pending || "")}</td></tr>`;
+    return `<!doctype html><html lang="${langAttr}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>${Z.title}</title><style>
+  body{font:15px/1.7 system-ui,${Z.font},sans-serif;margin:24px auto;max-width:1100px;color:#222;padding:0 12px}
   h1{font-size:22px}h2{font-size:17px;margin-top:28px;border-left:4px solid #888;padding-left:8px}
   table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{border:1px solid #ccc;padding:5px 7px;vertical-align:top;text-align:left}
   th{background:#f3f3f3}tr.pend{background:#fff7dc}.lf{color:#a33}.st{color:#36c}.ev{color:#666;max-width:220px}.pd{color:#a60;max-width:160px}
@@ -456,16 +479,16 @@ function _timelineReview() {
   pre{background:#f6f6f6;padding:10px;white-space:pre-wrap;border:1px solid #ddd}
   button{font:14px system-ui;padding:6px 14px;margin:8px 0}textarea{width:100%;height:160px;font:12px monospace}
   .note{color:#666;font-size:13.5px}</style>
-  <h1>時間線蒸餾覆核</h1>
-  <p class="note">這一頁是 AI 從文本蒸餾出來的時間線，給原作者過目用：<b>每一列看一眼</b>——文本對不對、年分對不對、證據等級對不對（事實／心證／旁證可直接改）。不要的列把勾拿掉。黃底是 AI 判不動的，「待裁」欄寫著它卡在哪，請你裁。看完按最下面的「匯出」，把 JSON 貼回時間線檔。</p>
-  <h2>矛盾檢查（timeline-lint）</h2><pre>${esc(lintTxt)}</pre>
-  ${pend.length ? `<h2>待裁清單（${pend.length} 筆，先看這裡）</h2><ul>${pend.map(x => `<li><b>${esc(arr(x.r.who).join("、"))}</b>（${esc(x.w)}${x.r.when && x.r.when.y != null ? "，第 " + esc(x.r.when.y) + " 年" : ""}）：${esc(x.r.text)}——<span style="color:#a60">${esc(x.r.pending)}</span></li>`).join("")}</ul>` : ""}
-  <h2>紀錄總表（${rows.length} 筆）</h2>
-  <table><tr><th>留</th><th>世界</th><th>年</th><th>誰</th><th>文本（含生死、屬性）</th><th>證據等級</th><th>依據原文</th><th>待裁</th></tr>
-  ${rows.map(tr).join("\n")}</table>
-  <h2>匯出</h2>
-  <button onclick="out()">匯出改好的時間線 JSON</button>
-  <textarea id="o" placeholder="按上面的按鈕，結果出現在這裡；全選複製貼回時間線檔"></textarea>
+  <h1>${Z.title}</h1>
+  <p class="note">${Z.note}</p>
+  <h2>${Z.lint}</h2><pre>${esc(lintTxt)}</pre>
+  ${pend.length ? `<h2>${Z.pendH(pend.length)}</h2><ul>${pend.map(x => `<li><b>${esc(arr(x.r.who).join("、"))}</b>（${esc(x.w)}${x.r.when && x.r.when.y != null ? Z.yearAt(esc(x.r.when.y)) : ""}）：${esc(x.r.text)}——<span style="color:#a60">${esc(x.r.pending)}</span></li>`).join("")}</ul>` : ""}
+  <h2>${Z.tableH(rows.length)}</h2>
+  <table><tr>${Z.th.map(h => "<th>" + h + "</th>").join("")}</tr>
+  ${rows.map(trOf).join("\n")}</table>
+  <h2>${Z.exportH}</h2>
+  <button onclick="out()">${Z.exportBtn}</button>
+  <textarea id="o" placeholder="${esc(Z.outPh)}"></textarea>
   <script>
   const DATA=${JSON.stringify(data, null, 0).replace(/</g, "\\u003c")};
   const ROWS=${JSON.stringify(rows.map(x => ({ wi: x.wi, k: x.k })), null, 0).replace(/</g, "\\u003c")};

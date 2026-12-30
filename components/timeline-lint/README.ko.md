@@ -71,7 +71,7 @@ hearthroom media manifest my-game
 
 ```js
 import { readFileSync } from 'node:fs';
-import { lint, report } from './assets/components/community/timeline-lint@1.1.0/dist/index.mjs';
+import { lint, report } from './assets/components/community/timeline-lint@1.2.0/dist/index.mjs';
 
 const [entriesFile = 'entries.json', dataFile = 'data.json', lang = 'en'] = process.argv.slice(2);
 const read = file => JSON.parse(readFileSync(file, 'utf8'));
@@ -119,7 +119,7 @@ export async function start({ use }) {
 
 ```js
 import { readFileSync, writeFileSync } from 'node:fs';
-import { review } from './assets/components/community/timeline-lint@1.1.0/dist/index.mjs';
+import { review } from './assets/components/community/timeline-lint@1.2.0/dist/index.mjs';
 
 const read = file => JSON.parse(readFileSync(file, 'utf8'));
 writeFileSync('review.html', review(read('entries.json'), read('data.json')));   // 브라우저로 review.html 열기
@@ -129,7 +129,7 @@ writeFileSync('review.html', review(read('entries.json'), read('data.json')));  
 - 기록 한 건이 한 줄이고 근거 원문 `ev`가 함께 보여요. 증거 등급과 "누가 그렇게 보는지／누가 퍼뜨렸는지"는 바로 고칠 수 있고, 필요 없는 줄은 체크를 해제하세요.
 - 내보내기 버튼을 누르면 고친 JSON이 나와요. `pending`과 체크 해제한 줄은 자동으로 지워져요.
 - 기록에 `id`는 필요 없어요. 내보내기는 줄 위치로 맞춰요. 다른 최상위 필드(`rels`, `open` 등)는 내보낸 결과에 그대로 남아요.
-- 페이지 화면과 안에 들어가는 보고서는 지금은 번체 중국어만 돼요.
+- 1.2.0: `review(entries, data, { lang })`로 `zh-Hant`(기본), `zh-Hans`, `en`을 고를 수 있어요. 안에 들어가는 보고서도 같은 언어로 나와요.
 
 ## API
 

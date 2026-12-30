@@ -97,6 +97,15 @@ const one = (name, text, world) => lint([{ name, text, world }], D);
   });
 }
 
+{ /* 1.2.0：覆核頁跟著 lang 走（#122 審核建議） */
+  const DR = { records: [R(3, ["周大海"], "周大海死於沉港", { died: ["周大海"] })] };
+  const E = [{ name: "周大海", text: "工頭。" }];
+  const en = review(E, DR, { lang: "en" }), cn = review(E, DR, { lang: "zh-Hans" });
+  ok("review lang=en：標題、表頭、選項、lint 報告全英文", en.includes('lang="en"') && en.includes("Timeline distillation review") && en.includes("<th>Keep</th>") && en.includes(">Hearsay (rumor)<") && !en.includes("已經有他的死訊"));
+  ok("review lang=zh-Hans：整頁簡中", cn.includes('lang="zh-Hans"') && cn.includes("时间线蒸馏复核") && cn.includes("记录总表"));
+  ok("review 沒給 lang → 繁中照舊（向下相容）", review(E, DR).includes("時間線蒸餾覆核") && review(E, DR).includes('lang="zh-Hant"'));
+}
+
 T.forEach(([n, c]) => console.log((c ? "✅ " : "❌ ") + n));
 const bad = T.filter(x => !x[1]).length;
 console.log(bad ? "❌ " + bad + " 項沒過" : "✅ 全過（" + T.length + " 項）");
