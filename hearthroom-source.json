@@ -45,6 +45,7 @@
     "components/multiplayer-seats",
     "components/multiplayer-turns",
     "components/particle-fx",
+    "components/random-lorebook",
     "components/rpg-sheet-kit",
     "components/same-name-characters",
     "components/sfx-synth",

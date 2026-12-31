@@ -34,6 +34,7 @@ The owner decides on changes to a component and is asked first on its pull reque
 | [map-render](components/map-render/README.md) | Hearthroom team, looking for an owner |
 | [multi-context-table](components/multi-context-table/README.md) | Hearthroom team, looking for an owner |
 | [particle-fx](components/particle-fx/README.md) | Hearthroom team, looking for an owner |
+| [random-lorebook](components/random-lorebook/README.md) | Pikapikapi |
 | [rpg-sheet-kit](components/rpg-sheet-kit/README.md) | Hearthroom team, looking for an owner |
 | [same-name-characters](components/same-name-characters/README.md) | Pikapikapi |
 | [sfx-synth](components/sfx-synth/README.md) | Hearthroom team, looking for an owner |
