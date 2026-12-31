@@ -1048,6 +1048,51 @@
       "dir": "components/particle-fx"
     },
     {
+      "id": "community/random-lorebook",
+      "version": "1.0.0",
+      "kind": "library",
+      "engine": "none",
+      "title": {
+        "en": "Random lorebook",
+        "ja": "ランダム・ロアブック",
+        "ko": "랜덤 로어북",
+        "zh-Hans": "随机世界书",
+        "zh-Hant": "隨機世界書"
+      },
+      "summary": {
+        "en": "Weighted random pools per scene: draw who shows up, load only that lorebook entry, and keep players from fishing entries out by name.",
+        "ja": "シーンごとの重み付き抽選プール。誰が現れるかを抽選し、その項目だけを読み込み、名前打ちでの釣り出しを防ぎます。",
+        "ko": "장면별 가중치 추첨 풀. 누가 나타날지 뽑아 그 항목만 로드하고, 이름 입력으로 낚아내는 것을 막아요.",
+        "zh-Hans": "给场景挂加权随机池：抽谁出场就只加载谁的世界书条目，玩家打名字也钓不出来。",
+        "zh-Hant": "給場景掛加權隨機池：抽誰出場就只載入誰的世界書條目，玩家打名字也釣不出來。"
+      },
+      "keywords": [
+        "lorebook",
+        "world info",
+        "random",
+        "encounter",
+        "weighted",
+        "pool",
+        "pity",
+        "anti-fishing",
+        "世界書",
+        "世界书",
+        "隨機遭遇",
+        "随机遭遇",
+        "機率",
+        "概率",
+        "保底",
+        "防釣",
+        "ランダム遭遇",
+        "ロアブック",
+        "랜덤 조우",
+        "로어북"
+      ],
+      "rating": "G",
+      "license": "MIT",
+      "dir": "components/random-lorebook"
+    },
+    {
       "id": "community/rpg-sheet-kit",
       "version": "1.1.0",
       "kind": "ui",
