@@ -14,10 +14,11 @@
 
 ```sh
 hearthroom component add community/random-lorebook --dir my-game
+hearthroom component add community/chat-state-sync --dir my-game
 hearthroom media manifest my-game
 ```
 
-还没有 `hearthroom` 命令的话，见[安装说明](https://cli.hearthroom.club/zh-Hans/)。这个组件不需要其他组件，也不调用 AI。
+还没有 `hearthroom` 命令的话，见[安装说明](https://cli.hearthroom.club/zh-Hans/)。这个组件本身不需要其他组件，也不调用 AI；第二行的 `chat-state-sync` 是最小示例拿来存档用的，换成你自己的存档机制就不用装。
 
 ## 最小示例
 
@@ -53,10 +54,14 @@ console.log(`改了 ${done.length} 条。常驻藏不住（要自己改）：`, 
 ```js
 export async function start({ sdk, url, use }) {
   const { create, draw, attach } = await use('random-lorebook');
+  const { createChatStateSync } = await use('chat-state-sync');   // 存档用（也可换成你自己的存档机制）
   const { default: def } = await import(url('game/pools.mjs'));
   const P = create(def);
-  let S = {};                 // 抽过什么、保底计数；存进你卡片的状态，倒回要跟着回去
-  let turn = 0;
+  const sync = createChatStateSync({ sdk, schema: { rl: { owner: 'code', initial: '' } } });
+
+  // game 三样都要存：S（抽过什么、保底）、turn（回合数）、run（这一局的随机值）。
+  // 不存的话重开就全部归零重抽；run 没进种子的话，所有玩家每一局的遭遇顺序都一模一样。
+  let game;
   const prog = { 主线: { act: 1 } };   // 接你自己的剧情进度
 
   sdk.stage.open('full');
@@ -66,10 +71,11 @@ export async function start({ sdk, url, use }) {
 
   go.onclick = async () => {
     go.disabled = true;
-    turn += 1;
-    const r = draw(P, S, { pool: '夜市', prog, turn, seed: `night-${turn}` });
-    S = r.S;
-    const said = attach(P, S, { said: '我在夜市里逛着', prog }) + (r.code ? `\n${r.code}` : '');
+    game.turn += 1;
+    const r = draw(P, game.S, { pool: '夜市', prog, turn: game.turn, seed: `${game.run}:夜市:${game.turn}` });
+    game.S = r.S;
+    sync.applyCodePatch({ rl: JSON.stringify(game) });   // 跟聊天一起存，玩家倒回时抽的结果也跟着回去
+    const said = attach(P, game.S, { said: '我在夜市里逛着', prog }) + (r.code ? `\n${r.code}` : '');
     try {
       await sdk.message.send(said);
       shown.textContent = r.hit ? `遇到了：${r.hit}` : '这一趟没遇到谁';
@@ -79,6 +85,10 @@ export async function start({ sdk, url, use }) {
       go.disabled = false;
     }
   };
+
+  await sync.start();
+  const saved = sync.getState().rl;
+  game = saved ? JSON.parse(saved) : { S: {}, turn: 0, run: Math.random().toString(36).slice(2, 10) };
 }
 ```
 
@@ -107,7 +117,7 @@ hearthroom game preview my-game --serve
 
 ## 权重怎么算
 
-每一项的实际权重＝`base`＋各条 `mods` 的修正（按顺序先乘后加），最低 0；0 就是这次抽不到。修正是数据，不是程序，所以可以检查、可以列表给作者看。
+每一项的实际权重＝`base` 叠上各条 `mods` 的修正——**按列出的顺序一条一条套**（同一条里先乘后加），最低 0；0 就是这次抽不到。想把人移出池子，把归零那条（`mul: 0`）放在**最后**，不然排在它后面的 `add` 会把人加回来。保底只加在还抽得到的人身上：修正算完是 0 的，叠再多保底也不会回来。修正是数据，不是程序，所以可以检查、可以列表给作者看。
 
 ```js
 { entry: '阿满', base: 40, mods: [
@@ -156,6 +166,8 @@ hearthroom game preview my-game --serve
 **玩家直接用平台的输入框，也有效吗？** 抽签和附码都由你的程序做，所以要从你的界面发出。玩家自己打字不会触发池子条目——这正是防拆的一部分。
 
 **玩家看到码怎么办？** 用上面那条 `rules` 把码藏起来。就算看到，重放只会再加载他已经遇过的条目，没有新情报。
+
+**防拆防到哪里？** 防的是在对话里打名字和换句话问。`pools.mjs` 跟着卡片素材一起发布，里面有盐和全部名字，看得到素材文件的人算得出码——当它是防剧透，不是加密。
 
 **抽的结果要存吗？** 要。`draw` 返回的 `S` 存进你卡片的状态，倒回时跟着回去；组件本身不记任何东西。
 

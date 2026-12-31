@@ -14,10 +14,11 @@ Lorebooks load entries by keyword. To build "you might run into someone at the n
 
 ```sh
 hearthroom component add community/random-lorebook --dir my-game
+hearthroom component add community/chat-state-sync --dir my-game
 hearthroom media manifest my-game
 ```
 
-If you don't have the `hearthroom` command yet, see the [install guide](https://cli.hearthroom.club/). This component needs no other components and never calls the AI.
+If you don't have the `hearthroom` command yet, see the [install guide](https://cli.hearthroom.club/). This component itself needs no other components and never calls the AI; the second line installs `chat-state-sync`, which the minimal example uses for saving — skip it if you bring your own save mechanism.
 
 ## Minimal example
 
@@ -53,10 +54,14 @@ console.log(`Rewrote ${done.length} entries. Constant entries can't hide (fix yo
 ```js
 export async function start({ sdk, url, use }) {
   const { create, draw, attach } = await use('random-lorebook');
+  const { createChatStateSync } = await use('chat-state-sync');   // for saving (swap in your own save mechanism if you have one)
   const { default: def } = await import(url('game/pools.mjs'));
   const P = create(def);
-  let S = {};                 // what's been drawn, pity counters; save it with your card state so rewinds roll it back
-  let turn = 0;
+  const sync = createChatStateSync({ sdk, schema: { rl: { owner: 'code', initial: '' } } });
+
+  // Save all three of game: S (what's been drawn, pity), turn (turn count), run (this playthrough's random value).
+  // Unsaved, everything resets and redraws on reopening; without run in the seed, every player gets the same encounters in every game.
+  let game;
   const prog = { main: { act: 1 } };   // wire up your own story progress
 
   sdk.stage.open('full');
@@ -66,10 +71,11 @@ export async function start({ sdk, url, use }) {
 
   go.onclick = async () => {
     go.disabled = true;
-    turn += 1;
-    const r = draw(P, S, { pool: 'night market', prog, turn, seed: `night-${turn}` });
-    S = r.S;
-    const said = attach(P, S, { said: 'Strolling through the market', prog }) + (r.code ? `\n${r.code}` : '');
+    game.turn += 1;
+    const r = draw(P, game.S, { pool: 'night market', prog, turn: game.turn, seed: `${game.run}:market:${game.turn}` });
+    game.S = r.S;
+    sync.applyCodePatch({ rl: JSON.stringify(game) });   // saved with the chat, so rewinds roll the draws back too
+    const said = attach(P, game.S, { said: 'Strolling through the market', prog }) + (r.code ? `\n${r.code}` : '');
     try {
       await sdk.message.send(said);
       shown.textContent = r.hit ? `Ran into: ${r.hit}` : 'Nobody this time';
@@ -79,6 +85,10 @@ export async function start({ sdk, url, use }) {
       go.disabled = false;
     }
   };
+
+  await sync.start();
+  const saved = sync.getState().rl;
+  game = saved ? JSON.parse(saved) : { S: {}, turn: 0, run: Math.random().toString(36).slice(2, 10) };
 }
 ```
 
@@ -107,7 +117,7 @@ Chat shows the player's message, so add this rule to `rules.json` and players wo
 
 ## How weights work
 
-Each item's effective weight = `base` plus its `mods` in order (multiply, then add, as written), floored at 0; 0 means it can't be drawn this time. Mods are data, not code — they can be checked, and listed back to the author.
+Each item's effective weight = `base` with its `mods` applied **one by one in the order listed** (within one mod, multiply before add), floored at 0; 0 means it can't be drawn this time. To remove someone from a pool, put the zeroing mod (`mul: 0`) **last** — an `add` listed after it would bring them back. Pity only tops up items that are still drawable: an item whose mods leave it at 0 stays at 0 no matter how much pity has built up. Mods are data, not code — they can be checked, and listed back to the author.
 
 ```js
 { entry: 'Ama', base: 40, mods: [
@@ -156,6 +166,8 @@ The control entry also showed the flip side: an entry that doesn't turn semantic
 **Does it work if the player uses the platform's own input box?** Drawing and attaching happen in your code, so send from your UI. The player's own typing never triggers pool entries — that's the point.
 
 **What if the player sees a code?** Hide it with the rule above. Even seen, replaying it only reloads an entry they already met; nothing new leaks.
+
+**How far does the protection go?** It stops typing names and paraphrasing in chat. `pools.mjs` ships with the card's assets and holds the salt and every name, so someone who reads the asset files can work the codes out — treat this as spoiler protection, not encryption.
 
 **Do I have to save the draw results?** Yes. Store the `S` that `draw` returns with your card state so rewinds roll it back; the component itself remembers nothing.
 

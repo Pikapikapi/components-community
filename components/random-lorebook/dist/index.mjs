@@ -18,7 +18,8 @@ function okWhen(when, ctx) {
 function weightOf(item, ctx, pity) {
   let w = +item.base || 0;
   (item.mods || []).forEach(m => { if (!m || !okWhen(m.when, ctx || {})) return; if (m.mul != null) w *= m.mul; if (m.add != null) w += m.add; });
-  return Math.max(0, w + (+pity || 0));
+  if (w <= 0) return 0;
+  return w + Math.max(0, +pity || 0);
 }
 function actOf(prog, line) { const p = (prog || {})[line || "主線"]; return p ? (+p.act || 0) : 0; }
 function draw(P, S, q) {

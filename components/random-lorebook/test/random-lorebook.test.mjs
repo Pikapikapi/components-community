@@ -57,6 +57,13 @@ test('attach: lock codes ride along within the act, vanish after it; strip remov
 test('pity: weight math stacks per miss past the threshold', () => {
   assert.equal(weightOf({ entry: 'rare guest', base: 5 }, {}, (4 - 3 + 1) * 100), 205);
 });
+test('pity never revives an item whose weight reached zero', () => {
+  const dead = { entry: 'the departed', base: 5, mods: [{ when: { prog: { main: { act: 3 } } }, mul: 0 }] };
+  assert.equal(weightOf(dead, { prog: { main: { act: 3 } } }, 999), 0);
+  const Q = create({ salt: 'demo', pools: [{ name: 'grave alley', mode: 'redraw', pity: { after: 3, add: 100, to: ['the departed'] }, items: [dead, { entry: null, base: 95 }] }] });
+  let S = {};
+  for (let i = 0; i < 200; i++) { const r = draw(Q, S, { pool: 'grave alley', seed: 'g' + i, prog: { main: { act: 3 } } }); S = r.S; assert.notEqual(r.hit, 'the departed'); }
+});
 test('pity keeps long dry streaks short (1000 rounds)', () => {
   const longest = (proj, pool) => { let S = {}, cur = 0, max = 0; for (let i = 0; i < 1000; i++) { const r = draw(proj, S, { pool, seed: 'p' + i }); S = r.S; cur = r.hit ? 0 : cur + 1; if (cur > max) max = cur; } return max; };
   const noPity = create({ salt: 'demo', pools: [{ name: 'plain alley', mode: 'redraw', items: [{ entry: 'rare guest', base: 5 }, { entry: null, base: 95 }] }] });

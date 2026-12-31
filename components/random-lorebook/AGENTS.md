@@ -5,6 +5,7 @@
 - Use when: a scene should load one of several lorebook entries by **chance** — random encounters, random events, story forks — and the author does not want players fishing entries out by typing names.
 - Do NOT use when the cast of a scene is fixed. Plain keywords are simpler and the AI can be told who is present directly.
 - Do NOT use as a secret keeper for text the player already met. Once an entry has been drawn and loaded, it is in the conversation; the platform keeps it there. The protection is about entries the player has **not** met yet.
+- Do NOT present it as encryption. `pools.mjs` ships with the card's assets and holds the salt and every name, so anyone who reads the asset files can derive the codes. It stops typing names and paraphrasing in chat — spoiler protection, nothing more.
 - Do NOT roll the dice anywhere else. The draw must happen in card code via `draw`; asking the AI to "pick someone at random" leaks the whole pool into the prompt and is not random.
 
 It is a pure module: no DOM, network, timers, storage or AI calls. All randomness is seeded (mulberry32 over a string seed); the caller controls the seed.
@@ -22,9 +23,11 @@ const { default: def } = await import(url('game/pools.mjs'));
 const P = create(def);
 let S = loadFromCardState() ?? {};
 
-function enterScene(pool, prog, turn) {
-  const r = draw(P, S, { pool, prog, turn, stat: cardStats(), seed: `${pool}:${turn}` });
-  S = r.S; saveToCardState(S);
+// run: one random value per playthrough, created at new game, saved with S and turn.
+// Without it the seed is only pool + turn, and every player's game plays out identically.
+function enterScene(pool, prog, turn, run) {
+  const r = draw(P, S, { pool, prog, turn, stat: cardStats(), seed: `${run}:${pool}:${turn}` });
+  S = r.S; saveToCardState({ S, turn, run });
   return r;   // r.code goes out with this turn's message; r.hit for your own UI
 }
 
@@ -75,7 +78,8 @@ Only entries whose name appears as an `entry` in some pool change:
 
 - **Same salt everywhere.** The salt decides every code. Changing it after `bind` orphans the lorebook; re-run `bind` and re-save `pools.mjs` together or not at all.
 - `lock` without saving `S` is worse than no lock: each message would re-draw the fork and the AI narrates contradicting branches. If you cannot persist state, use `redraw` pools only and accept per-turn randomness.
-- `draw` is deterministic per `(seed, weights)`. Derive the seed from something the player cannot grind (turn counter, message id) — a seed from a player-visible value lets them re-roll by retyping.
+- `draw` is deterministic per `(seed, weights)`. Build the seed from a per-playthrough random value (`run` above) **plus** something the player cannot grind (turn counter, message id). Leave `run` out and every playthrough of every player rolls the same sequence; seed from a player-visible value and they re-roll by retyping.
+- Mods apply one by one in the order listed (within one mod, `mul` before `add`). Put the zeroing mod last — an `add` listed after `mul: 0` brings the item back.
 - The code is matched by the platform's keyword scan, so it must survive into the sent message **unmodified**. Verified: the platform does not sanitize 〔遇·…〕. Hide it from the player with a display rule (README.md), not by removing it.
 - `redraw`/`once` codes are returned by `draw` and are only valid that turn (scanDepth 1). `attach` handles `lock` pools only — it is not a general code re-sender.
 - Pity (`pity.after/add/to`) counts **empty** draws only and resets on any hit. It never revives an item whose weight is 0 — `to` names must still be drawable.

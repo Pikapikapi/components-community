@@ -14,10 +14,11 @@
 
 ```sh
 hearthroom component add community/random-lorebook --dir my-game
+hearthroom component add community/chat-state-sync --dir my-game
 hearthroom media manifest my-game
 ```
 
-`hearthroom` 명령이 아직 없다면 [설치 안내](https://cli.hearthroom.club/ko/)를 보세요. 이 컴포넌트는 다른 컴포넌트가 필요 없고 AI 를 호출하지도 않습니다.
+`hearthroom` 명령이 아직 없다면 [설치 안내](https://cli.hearthroom.club/ko/)를 보세요. 이 컴포넌트 자체는 다른 컴포넌트가 필요 없고 AI 를 호출하지도 않습니다. 둘째 줄의 `chat-state-sync` 는 최소 예제가 저장용으로 쓰는 것으로, 자기 저장 메커니즘이 있으면 설치하지 않아도 됩니다.
 
 ## 최소 예제
 
@@ -53,10 +54,14 @@ console.log(`${done.length}건 수정. 상주 항목은 숨길 수 없음(직접
 ```js
 export async function start({ sdk, url, use }) {
   const { create, draw, attach } = await use('random-lorebook');
+  const { createChatStateSync } = await use('chat-state-sync');   // 저장용(자기 저장 메커니즘으로 바꿔도 됨)
   const { default: def } = await import(url('game/pools.mjs'));
   const P = create(def);
-  let S = {};                 // 추첨 기록과 천장 카운터. 카드 상태와 함께 저장해 되감기에도 따라가게 할 것
-  let turn = 0;
+  const sync = createChatStateSync({ sdk, schema: { rl: { owner: 'code', initial: '' } } });
+
+  // game 세 가지 모두 저장: S(추첨 기록과 천장), turn(턴 수), run(이 플레이스루의 난수 값).
+  // 저장하지 않으면 다시 열 때 전부 초기화되어 다시 뽑고, run 이 시드에 없으면 모든 플레이어가 매판 같은 조우 순서를 봅니다.
+  let game;
   const prog = { 메인: { act: 1 } };   // 자기 진행도에 연결
 
   sdk.stage.open('full');
@@ -66,10 +71,11 @@ export async function start({ sdk, url, use }) {
 
   go.onclick = async () => {
     go.disabled = true;
-    turn += 1;
-    const r = draw(P, S, { pool: '야시장', prog, turn, seed: `night-${turn}` });
-    S = r.S;
-    const said = attach(P, S, { said: '야시장을 거닐고 있다', prog }) + (r.code ? `\n${r.code}` : '');
+    game.turn += 1;
+    const r = draw(P, game.S, { pool: '야시장', prog, turn: game.turn, seed: `${game.run}:야시장:${game.turn}` });
+    game.S = r.S;
+    sync.applyCodePatch({ rl: JSON.stringify(game) });   // 채팅과 함께 저장. 되감으면 추첨 결과도 함께 돌아감
+    const said = attach(P, game.S, { said: '야시장을 거닐고 있다', prog }) + (r.code ? `\n${r.code}` : '');
     try {
       await sdk.message.send(said);
       shown.textContent = r.hit ? `만났다: ${r.hit}` : '이번엔 아무도 만나지 못했다';
@@ -79,6 +85,10 @@ export async function start({ sdk, url, use }) {
       go.disabled = false;
     }
   };
+
+  await sync.start();
+  const saved = sync.getState().rl;
+  game = saved ? JSON.parse(saved) : { S: {}, turn: 0, run: Math.random().toString(36).slice(2, 10) };
 }
 ```
 
@@ -107,7 +117,7 @@ hearthroom game preview my-game --serve
 
 ## 가중치 계산
 
-각 항목의 실효 가중치＝`base`＋각 `mods` 의 보정(쓴 순서대로 곱한 뒤 더함), 하한 0. 0 은 이번엔 뽑히지 않는다는 뜻입니다. 보정은 코드가 아니라 데이터라서 검사할 수 있고, 작가용 표로 뽑아 줄 수도 있습니다.
+각 항목의 실효 가중치＝`base` 에 각 `mods` 의 보정을 **쓴 순서대로 하나씩** 적용(한 보정 안에서는 곱셈이 덧셈보다 먼저), 하한 0. 0 은 이번엔 뽑히지 않는다는 뜻입니다. 풀에서 빼려면 0 으로 만드는 보정(`mul: 0`)을 **맨 뒤에** 두세요. 그 뒤에 `add` 가 있으면 되살아납니다. 천장은 아직 뽑힐 수 있는 항목에만 얹힙니다. 보정 결과가 0 인 항목은 천장이 아무리 쌓여도 0 그대로입니다. 보정은 코드가 아니라 데이터라서 검사할 수 있고, 작가용 표로 뽑아 줄 수도 있습니다.
 
 ```js
 { entry: '아마', base: 40, mods: [
@@ -156,6 +166,8 @@ hearthroom game preview my-game --serve
 **플레이어가 플랫폼 입력창을 직접 써도 작동하나요?** 추첨과 코드 부착은 당신의 코드가 하므로 당신의 UI 에서 전송하세요. 플레이어의 입력으로는 풀 항목이 발동하지 않습니다—그것이 바로 보호의 핵심입니다.
 
 **플레이어가 코드를 보면?** 위의 `rules` 로 숨기세요. 보더라도 다시 쳐서 로드되는 건 이미 만난 항목뿐이라 새 정보는 새지 않습니다.
+
+**보호는 어디까지인가요?** 막는 것은 채팅에서 이름을 치거나 말을 바꿔 묻는 것입니다. `pools.mjs` 는 카드 에셋과 함께 배포되고 솔트와 모든 이름이 들어 있어, 에셋 파일을 읽을 수 있는 사람은 코드를 계산해 낼 수 있습니다. 스포일러 방지이지 암호화가 아닙니다.
 
 **추첨 결과를 저장해야 하나요?** 네. `draw` 가 돌려주는 `S` 를 카드 상태와 함께 저장해 되감기에도 따라가게 하세요. 컴포넌트 자체는 아무것도 기억하지 않습니다.
 

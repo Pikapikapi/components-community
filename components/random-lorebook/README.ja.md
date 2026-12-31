@@ -14,10 +14,11 @@
 
 ```sh
 hearthroom component add community/random-lorebook --dir my-game
+hearthroom component add community/chat-state-sync --dir my-game
 hearthroom media manifest my-game
 ```
 
-`hearthroom` コマンドがまだない場合は[インストールガイド](https://cli.hearthroom.club/ja/)へ。このコンポーネントは他のコンポーネントを必要とせず、AI も呼び出しません。
+`hearthroom` コマンドがまだない場合は[インストールガイド](https://cli.hearthroom.club/ja/)へ。このコンポーネント自体は他のコンポーネントを必要とせず、AI も呼び出しません。2 行目の `chat-state-sync` は最小サンプルがセーブに使うものです。自前のセーブ機構があるなら不要です。
 
 ## 最小サンプル
 
@@ -53,10 +54,14 @@ console.log(`${done.length} 件を書き換え。常駐は隠せない（自分�
 ```js
 export async function start({ sdk, url, use }) {
   const { create, draw, attach } = await use('random-lorebook');
+  const { createChatStateSync } = await use('chat-state-sync');   // セーブ用（自前のセーブ機構に差し替え可）
   const { default: def } = await import(url('game/pools.mjs'));
   const P = create(def);
-  let S = {};                 // 抽選結果と天井カウンター。カードの状態と一緒に保存し、巻き戻しにも追随させる
-  let turn = 0;
+  const sync = createChatStateSync({ sdk, schema: { rl: { owner: 'code', initial: '' } } });
+
+  // game は三つとも保存：S（抽選結果と天井）、turn（ターン数）、run（このプレイスルーの乱数値）。
+  // 保存しないと再開時に全部リセットされて引き直しになり、run がシードに入らないと全プレイヤーが毎回同じ遭遇順になります。
+  let game;
   const prog = { メイン: { act: 1 } };   // 自分の進行度につなぐ
 
   sdk.stage.open('full');
@@ -66,10 +71,11 @@ export async function start({ sdk, url, use }) {
 
   go.onclick = async () => {
     go.disabled = true;
-    turn += 1;
-    const r = draw(P, S, { pool: '夜市', prog, turn, seed: `night-${turn}` });
-    S = r.S;
-    const said = attach(P, S, { said: '夜市をぶらついている', prog }) + (r.code ? `\n${r.code}` : '');
+    game.turn += 1;
+    const r = draw(P, game.S, { pool: '夜市', prog, turn: game.turn, seed: `${game.run}:夜市:${game.turn}` });
+    game.S = r.S;
+    sync.applyCodePatch({ rl: JSON.stringify(game) });   // チャットと一緒に保存。巻き戻せば抽選結果も戻る
+    const said = attach(P, game.S, { said: '夜市をぶらついている', prog }) + (r.code ? `\n${r.code}` : '');
     try {
       await sdk.message.send(said);
       shown.textContent = r.hit ? `出会った：${r.hit}` : '今回は誰にも会わなかった';
@@ -79,6 +85,10 @@ export async function start({ sdk, url, use }) {
       go.disabled = false;
     }
   };
+
+  await sync.start();
+  const saved = sync.getState().rl;
+  game = saved ? JSON.parse(saved) : { S: {}, turn: 0, run: Math.random().toString(36).slice(2, 10) };
 }
 ```
 
@@ -107,7 +117,7 @@ hearthroom game preview my-game --serve
 
 ## 重みの計算
 
-各項目の実効重み＝`base`＋各 `mods` の修正（書いた順に乗算→加算）、下限 0。0 はその回は引けないという意味です。修正はコードではなくデータなので、検査もでき、作者向けに一覧表にもできます。
+各項目の実効重み＝`base` に各 `mods` の修正を**書いた順に一つずつ**適用（同じ修正の中では乗算→加算）、下限 0。0 はその回は引けないという意味です。プールから外すなら、ゼロにする修正（`mul: 0`）を**最後**に置いてください。その後ろに `add` があると戻ってしまいます。天井はまだ引ける項目にしか乗りません。修正の結果が 0 の項目は、天井がいくら積もっても 0 のままです。修正はコードではなくデータなので、検査もでき、作者向けに一覧表にもできます。
 
 ```js
 { entry: 'アマ', base: 40, mods: [
@@ -156,6 +166,8 @@ hearthroom game preview my-game --serve
 **プレイヤーがプラットフォームの入力欄を直接使っても効きますか？** 抽選とコード添付はあなたのコードが行うので、あなたの UI から送信してください。プレイヤー自身の入力ではプール項目は発火しません——それこそが分解対策です。
 
 **プレイヤーにコードが見えたら？** 上の `rules` で隠せます。見えたとしても、打ち直しで再読み込みされるのはすでに出会った項目だけで、新しい情報は漏れません。
+
+**どこまで守れますか？** 守るのはチャットでの名前打ちと言い換えです。`pools.mjs` はカードのアセットと一緒に配布され、ソルトと全員の名前が入っているので、アセットファイルを読める人はコードを割り出せます。ネタバレ防止であって、暗号化ではありません。
 
 **抽選結果は保存が必要？** 必要です。`draw` が返す `S` をカードの状態と一緒に保存し、巻き戻しにも追随させてください。コンポーネント自体は何も記憶しません。
 
